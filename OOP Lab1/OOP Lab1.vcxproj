@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{5df0b3ab-2d2d-422b-bf3a-cc9ee0d8e92f}</ProjectGuid>
+    <RootNamespace>OOPLab1</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="add_product_command.cpp" />
+    <ClCompile Include="add_product_handler.cpp" />
+    <ClCompile Include="cancel_order_command.cpp" />
+    <ClCompile Include="cancel_order_handler.cpp" />
+    <ClCompile Include="cashback_discount.cpp" />
+    <ClCompile Include="cell.cpp" />
+    <ClCompile Include="change_price_command.cpp" />
+    <ClCompile Include="change_price_handler.cpp" />
+    <ClCompile Include="change_quantity_command.cpp" />
+    <ClCompile Include="change_quantity_handler.cpp" />
+    <ClCompile Include="chemical_factory.cpp" />
+    <ClCompile Include="command.cpp" />
+    <ClCompile Include="command_history.cpp" />
+    <ClCompile Include="compensation_log.cpp" />
+    <ClCompile Include="confirm_payment_command.cpp" />
+    <ClCompile Include="confirm_payment_handler.cpp" />
+    <ClCompile Include="console_logger.cpp" />
+    <ClCompile Include="courier_delivery.cpp" />
+    <ClCompile Include="create_order_command.cpp" />
+    <ClCompile Include="create_order_handler.cpp" />
+    <ClCompile Include="csv_formatter.cpp" />
+    <ClCompile Include="customer.cpp" />
+    <ClCompile Include="date.cpp" />
+    <ClCompile Include="delivery_proxy.cpp" />
+    <ClCompile Include="delivery_service.cpp" />
+    <ClCompile Include="error_handler.cpp" />
+    <ClCompile Include="file_logger.cpp" />
+    <ClCompile Include="food_factory.cpp" />
+    <ClCompile Include="food_product.cpp" />
+    <ClCompile Include="free_delivery_discount.cpp" />
+    <ClCompile Include="gift_discount.cpp" />
+    <ClCompile Include="handler.cpp" />
+    <ClCompile Include="help_handler.cpp" />
+    <ClCompile Include="household_chemical.cpp" />
+    <ClCompile Include="json_formatter.cpp" />
+    <ClCompile Include="legacy_menu.cpp" />
+    <ClCompile Include="log_event.cpp" />
+    <ClCompile Include="log_formatter_factory.cpp" />
+    <ClCompile Include="log_proxy.cpp" />
+    <ClCompile Include="logger_factory.cpp" />
+    <ClCompile Include="logging_demo.cpp" />
+    <ClCompile Include="logging_proxy.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="move_product_command.cpp" />
+    <ClCompile Include="move_product_handler.cpp" />
+    <ClCompile Include="null_logger.cpp" />
+    <ClCompile Include="order.cpp" />
+    <ClCompile Include="order_item.cpp" />
+    <ClCompile Include="order_manager.cpp" />
+    <ClCompile Include="payment_system.cpp" />
+    <ClCompile Include="percent_discount.cpp" />
+    <ClCompile Include="perishable_product.cpp" />
+    <ClCompile Include="pickup_delivery.cpp" />
+    <ClCompile Include="placement_manager.cpp" />
+    <ClCompile Include="post_delivery.cpp" />
+    <ClCompile Include="price.cpp" />
+    <ClCompile Include="product.cpp" />
+    <ClCompile Include="product_factory.cpp" />
+    <ClCompile Include="quantity.cpp" />
+    <ClCompile Include="remove_product_command.cpp" />
+    <ClCompile Include="remove_product_handler.cpp" />
+    <ClCompile Include="scenario_runner.cpp" />
+    <ClCompile Include="set_format_handler.cpp" />
+    <ClCompile Include="set_logger_handler.cpp" />
+    <ClCompile Include="ship_order_command.cpp" />
+    <ClCompile Include="ship_order_handler.cpp" />
+    <ClCompile Include="shop_facade.cpp" />
+    <ClCompile Include="shop_mediator.cpp" />
+    <ClCompile Include="show_orders_command.cpp" />
+    <ClCompile Include="show_orders_handler.cpp" />
+    <ClCompile Include="show_products_command.cpp" />
+    <ClCompile Include="show_products_handler.cpp" />
+    <ClCompile Include="show_statistics_command.cpp" />
+    <ClCompile Include="show_statistics_handler.cpp" />
+    <ClCompile Include="standard_factory.cpp" />
+    <ClCompile Include="standard_product.cpp" />
+    <ClCompile Include="text_formatter.cpp" />
+    <ClCompile Include="time_utils.cpp" />
+    <ClCompile Include="tokenizer.cpp" />
+    <ClCompile Include="undo_command.cpp" />
+    <ClCompile Include="undo_handler.cpp" />
+    <ClCompile Include="warehouse.cpp" />
+    <ClCompile Include="warehouse_initializer.cpp" />
+    <ClCompile Include="warehouse_manager.cpp" />
+    <ClCompile Include="weight.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="add_product_command.h" />
+    <ClInclude Include="add_product_handler.h" />
+    <ClInclude Include="cancel_order_command.h" />
+    <ClInclude Include="cancel_order_handler.h" />
+    <ClInclude Include="cashback_discount.h" />
+    <ClInclude Include="cell.h" />
+    <ClInclude Include="cell_iterator.h" />
+    <ClInclude Include="change_price_command.h" />
+    <ClInclude Include="change_price_handler.h" />
+    <ClInclude Include="change_quantity_command.h" />
+    <ClInclude Include="change_quantity_handler.h" />
+    <ClInclude Include="chemical_factory.h" />
+    <ClInclude Include="command.h" />
+    <ClInclude Include="command_history.h" />
+    <ClInclude Include="compensation_log.h" />
+    <ClInclude Include="confirm_payment_command.h" />
+    <ClInclude Include="confirm_payment_handler.h" />
+    <ClInclude Include="console_logger.h" />
+    <ClInclude Include="courier_delivery.h" />
+    <ClInclude Include="create_order_command.h" />
+    <ClInclude Include="create_order_handler.h" />
+    <ClInclude Include="csv_formatter.h" />
+    <ClInclude Include="customer.h" />
+    <ClInclude Include="date.h" />
+    <ClInclude Include="delivery.h" />
+    <ClInclude Include="delivery_proxy.h" />
+    <ClInclude Include="delivery_service.h" />
+    <ClInclude Include="discount.h" />
+    <ClInclude Include="error_handler.h" />
+    <ClInclude Include="file_logger.h" />
+    <ClInclude Include="food_factory.h" />
+    <ClInclude Include="food_product.h" />
+    <ClInclude Include="free_delivery_discount.h" />
+    <ClInclude Include="gift_discount.h" />
+    <ClInclude Include="handler.h" />
+    <ClInclude Include="help_handler.h" />
+    <ClInclude Include="household_chemical.h" />
+    <ClInclude Include="i_log_formatter.h" />
+    <ClInclude Include="i_logger.h" />
+    <ClInclude Include="i_observable.h" />
+    <ClInclude Include="i_observer.h" />
+    <ClInclude Include="input_processor.h" />
+    <ClInclude Include="json_formatter.h" />
+    <ClInclude Include="legacy_menu.h" />
+    <ClInclude Include="log_event.h" />
+    <ClInclude Include="log_formatter_factory.h" />
+    <ClInclude Include="log_level.h" />
+    <ClInclude Include="log_proxy.h" />
+    <ClInclude Include="logger_factory.h" />
+    <ClInclude Include="logging_demo.h" />
+    <ClInclude Include="logging_proxy.h" />
+    <ClInclude Include="move_product_command.h" />
+    <ClInclude Include="move_product_handler.h" />
+    <ClInclude Include="null_logger.h" />
+    <ClInclude Include="order.h" />
+    <ClInclude Include="order_event.h" />
+    <ClInclude Include="order_item.h" />
+    <ClInclude Include="order_item_request.h" />
+    <ClInclude Include="order_manager.h" />
+    <ClInclude Include="order_status.h" />
+    <ClInclude Include="payment_system.h" />
+    <ClInclude Include="percent_discount.h" />
+    <ClInclude Include="perishable_product.h" />
+    <ClInclude Include="pickup_delivery.h" />
+    <ClInclude Include="placement_manager.h" />
+    <ClInclude Include="post_delivery.h" />
+    <ClInclude Include="price.h" />
+    <ClInclude Include="product.h" />
+    <ClInclude Include="product_factory.h" />
+    <ClInclude Include="quantity.h" />
+    <ClInclude Include="remove_product_command.h" />
+    <ClInclude Include="remove_product_handler.h" />
+    <ClInclude Include="scenario_runner.h" />
+    <ClInclude Include="set_format_handler.h" />
+    <ClInclude Include="set_logger_handler.h" />
+    <ClInclude Include="ship_order_command.h" />
+    <ClInclude Include="ship_order_handler.h" />
+    <ClInclude Include="shop_facade.h" />
+    <ClInclude Include="shop_mediator.h" />
+    <ClInclude Include="show_orders_command.h" />
+    <ClInclude Include="show_orders_handler.h" />
+    <ClInclude Include="show_products_command.h" />
+    <ClInclude Include="show_products_handler.h" />
+    <ClInclude Include="show_statistics_command.h" />
+    <ClInclude Include="show_statistics_handler.h" />
+    <ClInclude Include="standard_factory.h" />
+    <ClInclude Include="standard_product.h" />
+    <ClInclude Include="text_formatter.h" />
+    <ClInclude Include="time_utils.h" />
+    <ClInclude Include="tokenizer.h" />
+    <ClInclude Include="types.h" />
+    <ClInclude Include="undo_command.h" />
+    <ClInclude Include="undo_handler.h" />
+    <ClInclude Include="warehouse.h" />
+    <ClInclude Include="warehouse_initializer.h" />
+    <ClInclude Include="warehouse_iterator.h" />
+    <ClInclude Include="warehouse_manager.h" />
+    <ClInclude Include="weight.h" />
+    <ClInclude Include="zone.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>
