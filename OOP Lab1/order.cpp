@@ -1,11 +1,30 @@
 #include "order.h"
+#include <ctime>
 #include <iomanip>
 #include <iostream>
+#include <stdexcept>
+
+namespace {
+
+std::string current_timestamp() {
+    std::time_t now = std::time(nullptr);
+    std::tm local_tm{};
+#ifdef _WIN32
+    localtime_s(&local_tm, &now);
+#else
+    localtime_r(&now, &local_tm);
+#endif
+    char buffer[32] = {};
+    std::strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", &local_tm);
+    return buffer;
+}
+
+} // namespace
 
 Order::Order(const std::string& id, std::shared_ptr<Customer> customer)
     : id(id), customer(customer), status(OrderStatus::PENDING),
-    payment_status(PaymentStatus::UNPAID), is_free_delivery(false),
-    discount_amount(0.0), pending_cashback(0), is_notifying(false) {
+    payment_status(PaymentStatus::UNPAID), is_free_delivery(false), is_notifying(false),
+    discount_amount(0.0), created_at(current_timestamp()), pending_cashback(0) {
 } 
 
 std::string Order::get_id() const { return id; }
@@ -13,6 +32,22 @@ std::shared_ptr<Customer> Order::get_customer() const { return customer; }
 const std::vector<std::shared_ptr<OrderItem>>& Order::get_items() const { return items; }
 OrderStatus Order::get_status() const { return status; }
 PaymentStatus Order::get_payment_status() const { return payment_status; }
+bool Order::is_free_delivery_enabled() const { return is_free_delivery; }
+std::string Order::get_created_at() const { return created_at; }
+const std::vector<std::string>& Order::get_applied_discounts() const { return applied_discounts; }
+
+void Order::set_created_at(const std::string& new_created_at) {
+    created_at = new_created_at;
+}
+
+void Order::add_applied_discount(const std::string& name) {
+    applied_discounts.push_back(name);
+}
+
+void Order::set_discount_amount(double amount) {
+    if (amount < 0.0) throw std::invalid_argument("Скидка не может быть отрицательной");
+    discount_amount = amount;
+}
 
 DeliveryType Order::get_delivery_type() const {
     if (delivery == nullptr) return DeliveryType::PICKUP;

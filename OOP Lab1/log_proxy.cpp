@@ -17,7 +17,7 @@ std::string normalize_type(const std::string& type) {
     return normalized;
 }
 
-} // namespace
+} 
 
 LoggingProxy::LoggingProxy(std::unique_ptr<ILogger> logger, std::unique_ptr<ILogFormatter> formatter)
     : current_logger_(std::move(logger)), formatter_(std::move(formatter)),
@@ -55,13 +55,11 @@ void LoggingProxy::setLogger(std::unique_ptr<ILogger> logger) {
     if (!logger) {
         throw std::invalid_argument("LoggingProxy: нельзя установить пустой логгер");
     }
-    // Старый логгер (например, FileLogger) уничтожается здесь: RAII закрывает его файл.
     current_logger_ = std::move(logger);
     logger_type_ = "custom";
 }
 
 void LoggingProxy::setLoggerFromString(const std::string& type, const std::string& file_path) {
-    // Сначала создаём новый логгер: если открыть файл не удалось, текущий остаётся рабочим.
     std::unique_ptr<ILogger> logger = create_logger(type, file_path);
     setLogger(std::move(logger));
     logger_type_ = normalize_type(type);
@@ -89,4 +87,4 @@ const std::string& LoggingProxy::getFormatterType() const {
     return formatter_type_;
 }
 
-} // namespace logging
+} 

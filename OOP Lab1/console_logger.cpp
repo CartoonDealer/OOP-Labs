@@ -20,4 +20,4 @@ void ConsoleLogger::write(const std::string& formatted_line) {
     out_.flush();
 }
 
-} // namespace logging
+} 

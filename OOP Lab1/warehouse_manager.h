@@ -4,6 +4,7 @@
 #include <vector>
 #include "i_logger.h"
 #include "product_factory.h"
+#include "shop_memento.h"
 #include "types.h"
 #include "warehouse.h"
 
@@ -43,4 +44,13 @@ public:
     OperationResult remove_order_items(const std::string& order_id);
 
     int get_warehouse_count() const;
+
+    // ---- Снимок/восстановление (лаб. 5) ----
+    std::vector<WarehouseData> snapshot_warehouses() const;
+    std::vector<WarehouseStockData> snapshot_stock();
+    int get_next_product_id() const;
+    const std::vector<std::shared_ptr<Warehouse>>& get_warehouses() const;
+
+    // Атомарная замена набора складов (готовится заранее, затем перемещается).
+    void replace_state(std::vector<std::shared_ptr<Warehouse>> warehouses, int next_product_id);
 };

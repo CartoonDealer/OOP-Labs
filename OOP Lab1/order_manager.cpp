@@ -37,10 +37,10 @@ void OrderManager::log_event(logging::LogLevel level, const std::string& source,
     logger_->log(logging::LogEvent(level, source, message));
 }
 
-void OrderManager::set_warehouses(const std::vector<std::shared_ptr<Warehouse>>& main_whs,
-    const std::vector<std::shared_ptr<Warehouse>>& pvz_whs) {
-    main_warehouses = main_whs;
-    pvz_warehouses = pvz_whs;
+void OrderManager::set_warehouses(std::vector<std::shared_ptr<Warehouse>> main_whs,
+    std::vector<std::shared_ptr<Warehouse>> pvz_whs) {
+    main_warehouses = std::move(main_whs);
+    pvz_warehouses = std::move(pvz_whs);
 }
 
 bool OrderManager::is_open_status(OrderStatus status) {
@@ -365,4 +365,58 @@ std::string OrderManager::get_statistics_report() const {
         << "Зарезервировано штук товара: " << get_reserved_units_count() << "\n"
         << "Оборот (оплачено): " << std::fixed << std::setprecision(0) << turnover << " руб.";
     return out.str();
+}
+
+std::vector<OrderData> OrderManager::snapshot_orders() const {
+    std::vector<OrderData> result;
+    result.reserve(orders.size());
+    for (const auto& order : orders) {
+        OrderData data;
+        data.id = order->get_id();
+        data.customer = order->get_customer() ? order->get_customer()->get_full_name() : "";
+        data.status = order_status_code(order->get_status());
+        data.paymentStatus = payment_status_code(order->get_payment_status());
+        data.deliveryType = delivery_type_to_string(order->get_delivery_type());
+        data.createdAt = order->get_created_at();
+        data.appliedDiscounts = order->get_applied_discounts();
+        data.discountAmount = order->get_discount_amount();
+        data.freeDelivery = order->is_free_delivery_enabled();
+        data.pendingCashback = order->get_pending_cashback();
+
+        for (const auto& item : order->get_items()) {
+            OrderItemData item_data;
+            try {
+                item_data.productId = std::stoi(item->get_product()->get_id());
+            }
+            catch (const std::exception&) {
+                throw std::runtime_error("Снимок заказа " + order->get_id() +
+                    ": у товара нечисловой id '" + item->get_product()->get_id() + "'");
+            }
+            item_data.quantity = item->get_quantity();
+            item_data.priceAtOrder = item->get_product()->get_price().get_value();
+            data.items.push_back(item_data);
+        }
+        result.push_back(std::move(data));
+    }
+    return result;
+}
+
+int OrderManager::get_next_order_id() const { return next_order_id; }
+int OrderManager::get_max_active_orders() const { return max_active_orders; }
+
+void OrderManager::set_max_active_orders(int max_orders) {
+    max_active_orders = max_orders > 0 ? max_orders : 1;
+}
+
+void OrderManager::replace_orders(std::vector<std::shared_ptr<Order>> new_orders,
+    std::set<std::string> new_unique_customers,
+    int new_next_order_id, double new_turnover, int new_max_active_orders) {
+    for (const auto& order : orders) {
+        order->unsubscribe(this);
+    }
+    orders = std::move(new_orders);
+    unique_customers = std::move(new_unique_customers);
+    next_order_id = new_next_order_id > 0 ? new_next_order_id : 1;
+    turnover = new_turnover;
+    set_max_active_orders(new_max_active_orders);
 }

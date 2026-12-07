@@ -24,4 +24,4 @@ std::string LogEvent::getCurrentTimestamp() {
     return buffer;
 }
 
-} // namespace logging
+} 

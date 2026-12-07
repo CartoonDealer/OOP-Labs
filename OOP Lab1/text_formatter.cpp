@@ -4,8 +4,6 @@
 namespace logging {
 
 namespace {
-
-// В журнале удобнее "YYYY-MM-DD HH:MM:SS", чем ISO-разделитель 'T'.
 std::string human_timestamp(const std::string& timestamp) {
     std::string result = timestamp;
     for (char& symbol : result) {
@@ -14,7 +12,7 @@ std::string human_timestamp(const std::string& timestamp) {
     return result;
 }
 
-} // namespace
+}
 
 std::string TextFormatter::format(const LogEvent& event) const {
     std::ostringstream out;
@@ -24,4 +22,4 @@ std::string TextFormatter::format(const LogEvent& event) const {
     return out.str();
 }
 
-} // namespace logging
+} 

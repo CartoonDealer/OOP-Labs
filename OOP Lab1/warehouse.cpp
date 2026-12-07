@@ -244,3 +244,44 @@ std::ostream& operator<<(std::ostream& os, const Warehouse& warehouse) {
         << warehouse.get_occupied_cells_count() << "/" << warehouse.total_cells << " cells]";
     return os;
 }
+
+void Warehouse::reset_state(const std::string& new_address, int new_total_cells, int next_item_number) {
+    if (new_total_cells <= 0) {
+        throw std::invalid_argument("Вместимость склада должна быть больше 0");
+    }
+    address = new_address;
+    total_cells = new_total_cells;
+    next_stock_item_number_ = next_item_number > 0 ? next_item_number : 1;
+    cells.clear();
+}
+
+int Warehouse::get_next_stock_item_number() const {
+    return next_stock_item_number_;
+}
+
+void Warehouse::set_next_stock_item_number(int number) {
+    next_stock_item_number_ = number > 0 ? number : 1;
+}
+
+void Warehouse::restore_stock_item(const std::shared_ptr<Product>& product, int quantity, int item_number) {
+    if (!product) throw std::invalid_argument("Восстановление склада: товар не задан");
+    if (quantity < 0) throw std::invalid_argument("Восстановление склада: количество не может быть отрицательным");
+
+    auto item = std::make_shared<OrderItem>(get_shop_seller_id(), "", item_number, product, quantity);
+    Zone zone = PlacementManager::determine_zone(item);
+    int slot = find_free_slot(zone);
+    if (slot == -1) {
+        throw std::runtime_error("Восстановление склада: нет свободной ячейки в зоне " + get_zone_prefix(zone));
+    }
+    get_or_create_cell(zone, slot).add_item(item);
+}
+
+void Warehouse::restore_order_item(const std::shared_ptr<OrderItem>& item) {
+    if (!item) throw std::invalid_argument("Восстановление склада: позиция заказа не задана");
+    Zone zone = PlacementManager::determine_zone(item);
+    int slot = find_free_slot(zone);
+    if (slot == -1) {
+        throw std::runtime_error("Восстановление склада: нет свободной ячейки для заказа в зоне " + get_zone_prefix(zone));
+    }
+    get_or_create_cell(zone, slot).add_item(item);
+}

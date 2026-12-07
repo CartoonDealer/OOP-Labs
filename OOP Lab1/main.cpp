@@ -6,9 +6,9 @@
 #include "legacy_menu.h"
 #include "log_proxy.h"
 #include "logging_demo.h"
-#include "logging_proxy.h"
 #include "order_manager.h"
 #include "payment_system.h"
+#include "save_load_demo.h"
 #include "scenario_runner.h"
 #include "shop_facade.h"
 #include "shop_mediator.h"
@@ -30,8 +30,8 @@ static void print_result(const OperationResult& result) {
 }
 
 // demo - все сценарии подряд, demo 1..5 - один сценарий
-static void run_demo(InputProcessor& shop, const std::string& line) {
-    ScenarioRunner runner(shop);
+static void run_demo(InputProcessor& processor, const std::string& line) {
+    ScenarioRunner runner(processor);
     if (line == "demo") { runner.run_all(); return; }
     std::string arg = line.substr(5);
     if (arg == "1") runner.run_scenario_1();
@@ -40,7 +40,8 @@ static void run_demo(InputProcessor& shop, const std::string& line) {
     else if (arg == "4") runner.run_scenario_4();
     else if (arg == "5") runner.run_scenario_5();
     else if (arg == "logging") LoggingDemo::run();
-    else std::cout << "Формат: demo, demo <1-5> или demo logging\n";
+    else if (arg == "save" || arg == "storage") SaveLoadDemo::run();
+    else std::cout << "Формат: demo, demo <1-5>, demo logging или demo save\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -54,6 +55,10 @@ int main(int argc, char* argv[]) {
     }
     if (argc > 1 && std::string(argv[1]) == "--logging-demo") {
         LoggingDemo::run();
+        return 0;
+    }
+    if (argc > 1 && std::string(argv[1]) == "--save-demo") {
+        SaveLoadDemo::run();
         return 0;
     }
 
@@ -80,12 +85,10 @@ int main(int argc, char* argv[]) {
     ShopMediator mediator(warehouse_manager, order_manager, payment_system, delivery_service, logger);
     ShopFacade facade(warehouse_manager, mediator, logger);
 
-    // Все действия пользователя идут через логирующий заместитель (трассировка ввода, лаб. 3)
-    LoggingProxy shop(facade, "shop.log");
-
     if (argc > 1 && std::string(argv[1]) == "--demo") {
-        ScenarioRunner(shop).run_all();
+        ScenarioRunner(facade).run_all();
         LoggingDemo::run();
+        SaveLoadDemo::run();
         return 0;
     }
 
@@ -97,10 +100,10 @@ int main(int argc, char* argv[]) {
         if (line == "exit" || line == "quit") break;
         if (line == "legacy") { run_legacy_menu(); continue; }
         if (line == "demo" || line.rfind("demo ", 0) == 0) {
-            run_demo(shop, line);
+            run_demo(facade, line);
             continue;
         }
-        print_result(shop.process_input(line));
+        print_result(facade.process_input(line));
     }
     return 0;
 }

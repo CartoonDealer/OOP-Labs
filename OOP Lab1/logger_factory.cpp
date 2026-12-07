@@ -18,7 +18,7 @@ std::string normalize_type(const std::string& type) {
     return normalized;
 }
 
-} // namespace
+} 
 
 bool is_supported_logger(const std::string& type) {
     const std::string normalized = normalize_type(type);
@@ -38,4 +38,4 @@ std::unique_ptr<ILogger> create_logger(const std::string& type, const std::strin
     throw std::invalid_argument("Неизвестный тип логгера '" + type + "' (доступны: console, file, null)");
 }
 
-} // namespace logging
+} 

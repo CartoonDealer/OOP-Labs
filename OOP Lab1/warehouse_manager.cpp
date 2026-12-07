@@ -38,6 +38,55 @@ std::shared_ptr<Warehouse> WarehouseManager::get_warehouse(int warehouse_id) con
 
 int WarehouseManager::get_warehouse_count() const { return static_cast<int>(warehouses_.size()); }
 
+const std::vector<std::shared_ptr<Warehouse>>& WarehouseManager::get_warehouses() const {
+    return warehouses_;
+}
+
+int WarehouseManager::get_next_product_id() const {
+    return next_product_id_;
+}
+
+std::vector<WarehouseData> WarehouseManager::snapshot_warehouses() const {
+    std::vector<WarehouseData> result;
+    result.reserve(warehouses_.size());
+    for (size_t i = 0; i < warehouses_.size(); ++i) {
+        WarehouseData data;
+        data.id = static_cast<int>(i) + 1;
+        data.address = warehouses_[i]->get_address();
+        data.totalCells = warehouses_[i]->get_total_cells();
+        data.nextStockItemNumber = warehouses_[i]->get_next_stock_item_number();
+        result.push_back(data);
+    }
+    return result;
+}
+
+std::vector<WarehouseStockData> WarehouseManager::snapshot_stock() {
+    std::vector<WarehouseStockData> result;
+    for (size_t i = 0; i < warehouses_.size(); ++i) {
+        for (const auto& item : warehouses_[i]->get_stock_items()) {
+            int product_id = 0;
+            try {
+                product_id = std::stoi(item->get_product()->get_id());
+            }
+            catch (const std::exception&) {
+                throw std::runtime_error("Снимок склада: у товара нечисловой id '" +
+                    item->get_product()->get_id() + "'");
+            }
+            result.push_back({ static_cast<int>(i) + 1, product_id, item->get_quantity() });
+        }
+    }
+    return result;
+}
+
+void WarehouseManager::replace_state(std::vector<std::shared_ptr<Warehouse>> warehouses,
+    int next_product_id) {
+    if (warehouses.empty()) {
+        throw std::invalid_argument("Загрузка: нужен хотя бы один склад");
+    }
+    warehouses_ = std::move(warehouses);
+    next_product_id_ = next_product_id > 0 ? next_product_id : 1;
+}
+
 int WarehouseManager::find_warehouse_id(int product_id) const {
     for (size_t i = 0; i < warehouses_.size(); ++i) {
         if (warehouses_[i]->find_stock_item(product_id)) return static_cast<int>(i) + 1;

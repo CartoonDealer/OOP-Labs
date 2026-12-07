@@ -51,12 +51,11 @@ void print_file_contents(const std::string& path) {
     std::cout << "--- конец файла ---\n";
 }
 
-} // namespace
+} 
 
 void LoggingDemo::run() {
     print_title("ДЕМОНСТРАЦИЯ ПОДСИСТЕМЫ ЛОГИРОВАНИЯ (лаб. 4)");
 
-    // Отдельный магазин: демонстрация не зависит от команд, введённых до неё.
     auto main_warehouse = std::make_shared<Warehouse>("Главный склад", 100);
     auto reserve_warehouse = std::make_shared<Warehouse>("Резервный склад", 100);
     auto pickup_warehouse = std::make_shared<Warehouse>("ПВЗ", 100);
@@ -73,18 +72,12 @@ void LoggingDemo::run() {
     ShopMediator mediator(warehouse_manager, order_manager, payment_system, delivery_service, logger);
     ShopFacade facade(warehouse_manager, mediator, logger);
 
-    // ------------------------------------------------------------------
-    // 1. Логирование в консоль в текстовом формате.
-    // ------------------------------------------------------------------
     print_title("Сценарий 1: консоль + текстовый формат");
     run_line(facade, "set_logger console");
     run_line(facade, "set_format text");
     run_line(facade, "add product Smartphone \"Demo Smartphone\" 100 2");
     run_line(facade, "create order \"Иван\" 1:1 pickup");
 
-    // ------------------------------------------------------------------
-    // 2. Логирование в файл в формате JSON.
-    // ------------------------------------------------------------------
     print_title("Сценарий 2: файл + JSON");
     truncate_file(k_demo_log_file);
     run_line(facade, "set_logger file logs.json");
@@ -94,9 +87,6 @@ void LoggingDemo::run() {
     run_line(facade, "set_logger console");
     print_file_contents(k_demo_log_file);
 
-    // ------------------------------------------------------------------
-    // 3. Ошибка и отключение логирования (NullLogger), затем включение.
-    // ------------------------------------------------------------------
     print_title("Сценарий 3: ошибка, отключение и повторное включение логирования");
     run_line(facade, "set_format text");
     std::cout << "\n(отправка неоплаченного заказа: в журнал попадёт ERROR)\n";
@@ -108,9 +98,6 @@ void LoggingDemo::run() {
     run_line(facade, "set_logger console");
     run_line(facade, "show statistics");
 
-    // ------------------------------------------------------------------
-    // 4. Переключение форматов на лету: CSV -> текст.
-    // ------------------------------------------------------------------
     print_title("Сценарий 4: переключение форматов на лету (CSV -> текст)");
     run_line(facade, "set_format csv");
     run_line(facade, "show products");

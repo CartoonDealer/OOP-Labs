@@ -1,8 +1,9 @@
 // Простые тесты без внешних библиотек: парсинг, история команд, посредник (в т.ч. откаты), фасад,
-// подсистема логирования из лаб. 4.
+// подсистема логирования из лаб. 4, снимок/сохранение/загрузка из лаб. 5.
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <sstream>
 #include <string>
@@ -10,6 +11,7 @@
 #include "console_logger.h"
 #include "csv_formatter.h"
 #include "file_logger.h"
+#include "file_validator.h"
 #include "food_product.h"
 #include "delivery_service.h"
 #include "json_formatter.h"
@@ -20,7 +22,10 @@
 #include "order_manager.h"
 #include "payment_system.h"
 #include "shop_facade.h"
+#include "shop_loader.h"
 #include "shop_mediator.h"
+#include "shop_serializer.h"
+#include "shop_settings.h"
 #include "text_formatter.h"
 #include "tokenizer.h"
 #include "warehouse.h"
@@ -399,6 +404,265 @@ static void test_logging_integration() {
         "логи: после включения логгер снова пишет");
 }
 
+static std::string read_all_bytes(const std::string& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input.is_open()) return "";
+    return std::string((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+}
+
+static void write_all_bytes(const std::string& path, const std::string& bytes) {
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+}
+
+static void test_lab5_validation_and_crc() {
+    check(FileValidator::crc32("123456789") == 0xCBF43926u, "лаб.5: CRC32 соответствует эталону");
+
+    const std::string path = "test_lab5_validation.sav";
+    std::remove(path.c_str());
+    {
+        SETUP_SHOP
+        facade.process_input("add product Smartphone \"Phone\" 100 2");
+        check(facade.save_shop(path).is_success(), "лаб.5: файл сохранён");
+    }
+    check(FileValidator::validate(path), "лаб.5: корректный файл проходит валидацию");
+
+    const std::string original = read_all_bytes(path);
+    const size_t first_newline = original.find('\n');
+    check(first_newline != std::string::npos, "лаб.5: у файла есть заголовок");
+
+    std::string bad_signature = original;
+    bad_signature.replace(0, first_newline, "BROKEN_SAVE_V1");
+    write_all_bytes(path, bad_signature);
+    check(!FileValidator::validate(path), "лаб.5: неверная сигнатура отклоняется");
+
+    std::string bad_version = original;
+    const size_t second_start = first_newline + 1;
+    const size_t second_end = bad_version.find('\n', second_start);
+    bad_version.replace(second_start, second_end - second_start, "2");
+    write_all_bytes(path, bad_version);
+    check(!FileValidator::validate(path), "лаб.5: неподдерживаемая версия отклоняется");
+
+    std::string bad_checksum = original;
+    bad_checksum.back() = static_cast<char>(bad_checksum.back() ^ 0xFF);
+    write_all_bytes(path, bad_checksum);
+    check(!FileValidator::validate(path), "лаб.5: испорченное тело отклоняется по CRC32");
+
+    std::remove(path.c_str());
+}
+
+static void test_lab5_memento_roundtrip() {
+    SETUP_SHOP
+    facade.process_input("add product Smartphone \"Phone\" 100 5");
+    facade.process_input("create order \"Иван\" 1 pickup");
+    facade.process_input("activate discount percent 10");
+
+    ShopMemento memento = facade.createMemento();
+    check(memento.version == 1, "лаб.5: версия снимка");
+    check(memento.productsData.size() == 1, "лаб.5: в снимке есть каталог");
+    check(memento.warehousesData.size() == 3 && !memento.warehouseStock.empty(),
+        "лаб.5: в снимке есть склады и остатки");
+    check(memento.ordersData.size() == 1 && memento.ordersData[0].items.size() == 1,
+        "лаб.5: в снимке есть заказ с позициями");
+    check(memento.activeDiscounts.size() == 1, "лаб.5: в снимке есть активная скидка");
+    check(memento.customersData.size() == 1, "лаб.5: в снимке есть клиент");
+    check(memento.shopSettings.maxActiveOrders == 15, "лаб.5: в снимке есть настройки");
+
+    // Снимок должен быть независимой копией, а не ссылкой на живые объекты.
+    memento.productsData[0].price = 123456;
+    check(warehouse_manager.find_by_id(1)->get_price().get_value() == 100,
+        "лаб.5: изменение снимка не меняет живой каталог");
+    memento.productsData[0].price = 100;
+
+    const std::string json = ShopSerializer::to_json(memento);
+    check(json.find("\"products\"") != std::string::npos &&
+        json.find("\"orders\"") != std::string::npos &&
+        json.find("\"settings\"") != std::string::npos,
+        "лаб.5: JSON содержит все категории");
+
+    ShopMemento parsed = ShopSerializer::from_json(json);
+    check(parsed.version == 1 && parsed.productsData.size() == 1 &&
+        parsed.warehousesData.size() == 3 && parsed.ordersData.size() == 1 &&
+        parsed.activeDiscounts.size() == 1 && parsed.customersData.size() == 1,
+        "лаб.5: JSON-сериализация обратима");
+    check(parsed.ordersData[0].items[0].priceAtOrder == 100,
+        "лаб.5: цена позиции заказа сохраняется");
+}
+
+static void test_lab5_save_load_full_state() {
+    const std::string path = "test_lab5_full.sav";
+    std::remove(path.c_str());
+
+    SETUP_SHOP
+    facade.process_input("add product Smartphone \"Phone\" 100 5");
+    facade.process_input("add product Laptop \"Laptop\" 200 3");
+    facade.process_input("create order \"Иван\" 1 pickup");
+    facade.process_input("activate discount percent 10");
+    facade.process_input("create order \"Пётр\" 2 pickup");
+
+    check(order_manager.find_order(2) != nullptr &&
+        order_manager.find_order(2)->get_discount_amount() == 20.0,
+        "лаб.5: активная скидка применена к новому заказу");
+    check(facade.process_input("save " + path).is_success(), "лаб.5: команда save");
+
+    // Меняем всё, что должно восстановиться.
+    facade.process_input("change price 1 999");
+    facade.process_input("add product Food \"Молоко\" 90 10");
+    facade.process_input("move product 2 to 2");
+    facade.process_input("confirm payment 2");
+    facade.process_input("cancel order 1");
+
+    check(warehouse_manager.find_by_id(3) != nullptr, "лаб.5: до загрузки появился третий товар");
+    check(warehouse_manager.find_warehouse_id(2) == 2, "лаб.5: до загрузки товар перемещён");
+    check(order_manager.find_order(1)->get_status() == OrderStatus::CANCELLED,
+        "лаб.5: до загрузки заказ отменён");
+    check(order_manager.find_order(2)->get_customer()->get_wallet_balance() < 1000000.0,
+        "лаб.5: до загрузки оплата списала деньги");
+
+    check(facade.process_input("load " + path).is_success(), "лаб.5: команда load");
+
+    check(warehouse_manager.find_by_id(1) != nullptr &&
+        warehouse_manager.find_by_id(1)->get_price().get_value() == 100,
+        "лаб.5: цена товара восстановлена");
+    check(warehouse_manager.find_by_id(2) != nullptr &&
+        warehouse_manager.find_by_id(2)->get_price().get_value() == 200,
+        "лаб.5: цена второго товара восстановлена");
+    check(warehouse_manager.find_by_id(3) == nullptr,
+        "лаб.5: товар, добавленный после сохранения, исчез");
+    check(warehouse_manager.find_warehouse_id(2) == 1,
+        "лаб.5: перемещение товара отменено загрузкой");
+    check(warehouse_manager.get_stock_quantity(1) == 4 &&
+        warehouse_manager.get_stock_quantity(2) == 2,
+        "лаб.5: складские остатки восстановлены");
+
+    check(order_manager.find_order(1) != nullptr &&
+        order_manager.find_order(1)->get_status() == OrderStatus::PENDING &&
+        order_manager.find_order(1)->get_payment_status() == PaymentStatus::UNPAID,
+        "лаб.5: статус заказа восстановлен");
+    check(order_manager.find_order(2) != nullptr &&
+        order_manager.find_order(2)->get_payment_status() == PaymentStatus::UNPAID &&
+        order_manager.find_order(2)->get_total_price() == 180.0,
+        "лаб.5: заказ со скидкой восстановлен");
+    check(order_manager.find_order(2)->get_customer()->get_wallet_balance() == 1000000.0,
+        "лаб.5: баланс клиента восстановлен");
+    check(order_manager.get_turnover() == 0.0, "лаб.5: оборот восстановлен");
+    check(facade.createMemento().deliveryState.pickupFree == 3,
+        "лаб.5: занятые слоты доставки восстановлены");
+    check(facade.get_history_size() == 0, "лаб.5: история команд очищена после загрузки");
+    check(facade.discounts_description().find("percent 10%") != std::string::npos,
+        "лаб.5: активная скидка восстановлена");
+
+    // После загрузки счётчики не должны переиспользовать ID.
+    check(facade.process_input("add product Tablet \"Tablet\" 50 1").is_success(),
+        "лаб.5: после загрузки можно добавить товар");
+    check(warehouse_manager.find_by_id(3) != nullptr, "лаб.5: новый товар получил id 3");
+    check(facade.process_input("create order \"Новый\" 3 pickup").is_success(),
+        "лаб.5: после загрузки можно создать заказ");
+    check(order_manager.find_order(3) != nullptr, "лаб.5: новый заказ получил номер 3");
+
+    // Восстановленные заказы должны быть снова подписаны на OrderManager.
+    check(facade.process_input("confirm payment 1").is_success(),
+        "лаб.5: восстановленный заказ снова принимает команды");
+    check(order_manager.find_order(1)->get_payment_status() == PaymentStatus::PAID,
+        "лаб.5: наблюдатель OrderManager получает события восстановленного заказа");
+
+    std::remove(path.c_str());
+}
+
+static void test_lab5_zero_stock_roundtrip() {
+    const std::string path = "test_lab5_zero_stock.sav";
+    std::remove(path.c_str());
+
+    SETUP_SHOP
+    facade.process_input("add product Smartphone \"Last\" 100 1");
+    facade.process_input("create order \"Иван\" 1 pickup");
+    check(warehouse_manager.get_stock_quantity(1) == 0,
+        "лаб.5: заказ забрал последний экземпляр (остаток 0)");
+    check(facade.save_shop(path).is_success(), "лаб.5: сохранение с нулевым остатком");
+    check(facade.load_shop(path).is_success(), "лаб.5: загрузка с нулевым остатком");
+    check(warehouse_manager.find_by_id(1) != nullptr &&
+        warehouse_manager.get_stock_quantity(1) == 0,
+        "лаб.5: нулевой остаток восстановлен");
+    check(order_manager.find_order(1) != nullptr &&
+        order_manager.find_order(1)->get_total_quantity() == 1,
+        "лаб.5: заказ с нулевым остатком восстановлен");
+
+    std::remove(path.c_str());
+}
+
+static void test_lab5_empty_shop_roundtrip() {
+    const std::string path = "test_lab5_empty.sav";
+    std::remove(path.c_str());
+
+    SETUP_SHOP
+    check(facade.save_shop(path).is_success(), "лаб.5: сохранение пустого магазина");
+    check(facade.load_shop(path).is_success(), "лаб.5: загрузка пустого магазина");
+    check(warehouse_manager.get_warehouse_count() == 3, "лаб.5: склады пустого магазина восстановлены");
+    check(warehouse_manager.find_by_id(1) == nullptr, "лаб.5: пустой каталог восстановлен");
+    check(order_manager.get_orders().empty(), "лаб.5: пустой список заказов восстановлен");
+
+    std::remove(path.c_str());
+}
+
+static void test_lab5_corrupt_and_atomic_restore() {
+    const std::string path = "test_lab5_corrupt.sav";
+    const std::string broken = "test_lab5_corrupt_broken.sav";
+    std::remove(path.c_str());
+    std::remove(broken.c_str());
+
+    SETUP_SHOP
+    facade.process_input("add product Smartphone \"Phone\" 100 2");
+    check(facade.save_shop(path).is_success(), "лаб.5: сохранение для проверки порчи");
+
+    std::string bytes = read_all_bytes(path);
+    bytes.back() = static_cast<char>(bytes.back() ^ 0xFF);
+    write_all_bytes(broken, bytes);
+    check(!facade.load_shop(broken).is_success(), "лаб.5: повреждённый файл не загружается");
+    check(warehouse_manager.find_by_id(1) != nullptr &&
+        warehouse_manager.find_by_id(1)->get_price().get_value() == 100,
+        "лаб.5: после неудачной загрузки состояние не изменилось");
+
+    ShopMemento memento = facade.createMemento();
+    check(!memento.warehouseStock.empty(), "лаб.5: снимок содержит остаток для проверки");
+    memento.warehouseStock[0].productId = 999;
+    bool threw = false;
+    try {
+        facade.restore(memento);
+    }
+    catch (const std::exception&) {
+        threw = true;
+    }
+    check(threw && warehouse_manager.find_by_id(1) != nullptr &&
+        warehouse_manager.find_by_id(1)->get_price().get_value() == 100,
+        "лаб.5: ошибка restore не оставляет частично загруженное состояние");
+
+    std::remove(path.c_str());
+    std::remove(broken.c_str());
+}
+
+static void test_lab5_settings_and_discounts() {
+    SETUP_SHOP
+    facade.process_input("activate discount percent 10");
+    facade.process_input("activate discount free_delivery");
+
+    ShopMemento memento = facade.createMemento();
+    check(memento.activeDiscounts.size() == 2, "лаб.5: обе скидки попали в снимок");
+
+    memento.shopSettings.region = "Москва";
+    memento.shopSettings.vatRate = 20.0;
+    memento.shopSettings.maxActiveOrders = 20;
+    facade.restore(memento);
+
+    check(order_manager.get_max_active_orders() == 20, "лаб.5: лимит заказов из настроек применён");
+    check(payment_system.get_default_region() == "Москва", "лаб.5: регион из настроек применён");
+    check(facade.settings_description().find("Москва") != std::string::npos &&
+        facade.settings_description().find("20.0") != std::string::npos,
+        "лаб.5: настройки восстановлены");
+    check(facade.discounts_description().find("percent 10%") != std::string::npos &&
+        facade.discounts_description().find("free_delivery") != std::string::npos,
+        "лаб.5: скидки восстановлены");
+}
+
 int main() {
     test_tokenizer();
     test_chain();
@@ -415,6 +679,13 @@ int main() {
     test_file_logger_raii();
     test_logging_proxy_switching();
     test_logging_integration();
+    test_lab5_validation_and_crc();
+    test_lab5_memento_roundtrip();
+    test_lab5_save_load_full_state();
+    test_lab5_zero_stock_roundtrip();
+    test_lab5_empty_shop_roundtrip();
+    test_lab5_corrupt_and_atomic_restore();
+    test_lab5_settings_and_discounts();
     std::cout << "\nПройдено: " << passed << ", провалено: " << failed << "\n";
     return failed == 0 ? 0 : 1;
 }

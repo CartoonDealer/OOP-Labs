@@ -2,7 +2,7 @@
 #include <string>
 #include "types.h"
 
-// Общий интерфейс "обработать строку пользователя": его реализуют и фасад, и LoggingProxy
+// Общий интерфейс "обработать строку пользователя": его реализует фасад магазина.
 class InputProcessor {
 public:
     virtual ~InputProcessor() = default;

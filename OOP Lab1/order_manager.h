@@ -9,6 +9,7 @@
 #include "customer.h"
 #include "order_item.h"
 #include "i_observer.h"
+#include "shop_memento.h"
 #include "warehouse.h"
 #include "types.h"
 
@@ -36,8 +37,8 @@ public:
 
     void set_logger(std::shared_ptr<logging::ILogger> logger);
 
-    void set_warehouses(const std::vector<std::shared_ptr<Warehouse>>& main_whs,
-        const std::vector<std::shared_ptr<Warehouse>>& pvz_whs);
+    void set_warehouses(std::vector<std::shared_ptr<Warehouse>> main_whs,
+        std::vector<std::shared_ptr<Warehouse>> pvz_whs);
 
     // Проверка лимитов заказа БЕЗ побочных эффектов (используется и самим create_order, и посредником заранее)
     OperationResult validate_new_order(const std::shared_ptr<Customer>& customer,
@@ -69,4 +70,16 @@ public:
     int get_reserved_units_count() const;
     std::string get_orders_report() const;
     std::string get_statistics_report() const;
+
+    // ---- Снимок/восстановление (лаб. 5) ----
+    std::vector<OrderData> snapshot_orders() const;
+    int get_next_order_id() const;
+    int get_max_active_orders() const;
+    void set_max_active_orders(int max_orders);
+
+    // Заказы должны быть уже подписаны на этот менеджер (см. ShopFacade::restore):
+    // это позволяет выполнить замену состояния без исключений.
+    void replace_orders(std::vector<std::shared_ptr<Order>> new_orders,
+        std::set<std::string> new_unique_customers,
+        int new_next_order_id, double new_turnover, int new_max_active_orders);
 };

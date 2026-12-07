@@ -21,6 +21,8 @@ private:
     bool is_free_delivery;
     bool is_notifying;
     double discount_amount;
+    std::string created_at;
+    std::vector<std::string> applied_discounts;
 
     int pending_cashback; 
 
@@ -33,12 +35,17 @@ public:
     OrderStatus get_status() const;
     PaymentStatus get_payment_status() const;
     DeliveryType get_delivery_type() const;
+    bool is_free_delivery_enabled() const;
+    std::string get_created_at() const;
+    const std::vector<std::string>& get_applied_discounts() const;
 
     void add_item(std::shared_ptr<OrderItem> item);
     void set_status(OrderStatus new_status);
     void set_payment_status(PaymentStatus new_status);
     void set_delivery(std::shared_ptr<Delivery> new_delivery);
     void set_free_delivery(bool free);
+    void set_created_at(const std::string& created_at);
+    void add_applied_discount(const std::string& name);
 
     double get_items_total() const;
     double get_total_price() const;
@@ -46,6 +53,7 @@ public:
     int get_total_quantity() const;
 
     void add_discount_amount(double amount);
+    void set_discount_amount(double amount);
     double get_discount_amount() const;
 
     void set_pending_cashback(int points);

@@ -3,6 +3,7 @@
 #include <string>
 #include "delivery.h"
 #include "order.h"
+#include "shop_memento.h"
 #include "types.h"
 
 // Служба доставки. Поверх стратегий доставки из лаб. 2 (CourierDelivery, PickupDelivery, PostDelivery:
@@ -19,10 +20,12 @@ private:
 
     int* free_slots_for(DeliveryType type);
     int capacity_for(DeliveryType type) const;
-    static std::shared_ptr<Delivery> make_strategy(DeliveryType type);
 
 public:
     DeliveryService(int couriers = 3, int pickup_points = 5, int post_offices = 10);
+
+    // Создание стратегии доставки по типу (нужно загрузчику снимка).
+    static std::shared_ptr<Delivery> make_strategy(DeliveryType type);
 
     bool is_available(DeliveryType type, const Order& order) const;
     std::string get_unavailability_reason(DeliveryType type, const Order& order) const;
@@ -32,4 +35,9 @@ public:
     OperationResult schedule_delivery(Order& order, DeliveryType type);
     // Освобождает слот. Предусловие (есть занятые слоты) проверяется до изменения
     OperationResult release_delivery(DeliveryType type);
+
+    // ---- Снимок/восстановление (лаб. 5) ----
+    DeliveryStateData snapshot_state() const;
+    bool validate_state(const DeliveryStateData& state) const;
+    void restore_state(const DeliveryStateData& state);
 };

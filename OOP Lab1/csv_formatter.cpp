@@ -13,10 +13,9 @@ std::string human_timestamp(const std::string& timestamp) {
     return result;
 }
 
-} // namespace
+} 
 
 std::string CsvFormatter::escape_field(const std::string& field) {
-    // 1. Разделитель ';' и переводы строк не должны ломать структуру CSV.
     std::string sanitized;
     sanitized.reserve(field.size());
     bool has_quote = false;
@@ -29,7 +28,6 @@ std::string CsvFormatter::escape_field(const std::string& field) {
         sanitized.push_back(symbol);
     }
 
-    // 2. Если остались кавычки, поле обрамляем и кавычки удваиваем.
     if (!has_quote) return sanitized;
 
     std::string quoted = "\"";
@@ -50,4 +48,4 @@ std::string CsvFormatter::format(const LogEvent& event) const {
     return out.str();
 }
 
-} // namespace logging
+} 

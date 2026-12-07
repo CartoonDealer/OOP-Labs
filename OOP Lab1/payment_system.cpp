@@ -51,3 +51,38 @@ OperationResult PaymentSystem::refund(const std::shared_ptr<Customer>& customer,
 double PaymentSystem::check_balance(const std::shared_ptr<Customer>& customer) const {
     return customer ? customer->get_wallet_balance() : 0.0;
 }
+
+std::vector<CustomerData> PaymentSystem::snapshot_customers() const {
+    std::vector<CustomerData> result;
+    result.reserve(accounts_.size());
+    for (const auto& pair : accounts_) {
+        const auto& customer = pair.second;
+        CustomerData data;
+        data.id = customer->get_id();
+        data.fullName = customer->get_full_name();
+        data.region = customer->get_region();
+        data.walletBalance = customer->get_wallet_balance();
+        data.bonusPoints = customer->get_bonus_points();
+        result.push_back(std::move(data));
+    }
+    return result;
+}
+
+int PaymentSystem::get_next_customer_number() const {
+    return next_customer_number_;
+}
+
+void PaymentSystem::replace_accounts(std::map<std::string, std::shared_ptr<Customer>> accounts,
+    int next_customer_number) {
+    accounts_ = std::move(accounts);
+    next_customer_number_ = next_customer_number > 0 ? next_customer_number : 1;
+}
+
+void PaymentSystem::set_default_region(const std::string& region) {
+    if (region.empty()) throw std::invalid_argument("Регион по умолчанию не может быть пустым");
+    default_region_ = region;
+}
+
+std::string PaymentSystem::get_default_region() const {
+    return default_region_;
+}

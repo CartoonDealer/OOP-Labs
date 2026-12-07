@@ -17,12 +17,10 @@ std::string JsonFormatter::escape(const std::string& text) {
         case '\t': out << "\\t"; break;
         default:
             if (symbol < 0x20) {
-                // Управляющие символы, у которых нет короткой записи, - как \u00XX.
                 out << "\\u" << std::hex << std::uppercase << std::setw(4)
                     << std::setfill('0') << static_cast<int>(symbol) << std::dec;
             }
             else {
-                // Байты UTF-8 (>= 0x80) пропускаем как есть: JSON допускает UTF-8.
                 out << static_cast<char>(symbol);
             }
             break;
@@ -38,4 +36,4 @@ std::string JsonFormatter::format(const LogEvent& event) const {
         "\", \"message\": \"" + escape(event.message) + "\"}";
 }
 
-} // namespace logging
+} 

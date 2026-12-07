@@ -6,10 +6,13 @@
 #include "command.h"
 #include "command_history.h"
 #include "delivery.h"
+#include "discount_registry.h"
 #include "error_handler.h"
 #include "handler.h"
 #include "input_processor.h"
 #include "log_proxy.h"
+#include "shop_memento.h"
+#include "shop_settings.h"
 #include "types.h"
 #include "order_item_request.h"
 #include "product.h"
@@ -24,8 +27,10 @@ private:
     WarehouseManager& warehouse_manager_;
     ShopMediator& mediator_;
     std::shared_ptr<logging::ILogger> logger_;
-    std::shared_ptr<logging::LoggingProxy> logging_proxy_;
+    std::shared_ptr<logging::LoggingProxy> log_proxy_;
     ErrorHandler error_handler_;
+    DiscountRegistry discounts_;
+    ShopSettings settings_;
     CommandHistory history_;
     std::vector<std::unique_ptr<Handler>> handlers_;
     Handler* first_handler_;
@@ -39,12 +44,31 @@ public:
         std::shared_ptr<logging::LoggingProxy> logger = nullptr);
     ~ShopFacade() override;
 
+    // Цепочка обработчиков хранит ссылки на *this, поэтому копирование
+    // и перемещение фасада запрещены.
+    ShopFacade(const ShopFacade&) = delete;
+    ShopFacade& operator=(const ShopFacade&) = delete;
+    ShopFacade(ShopFacade&&) = delete;
+    ShopFacade& operator=(ShopFacade&&) = delete;
+
     // Ввод пользователя -> цепочка обязанностей -> команда -> execute_command
     OperationResult process_input(const std::string& input) override;
 
     // Управление подсистемой логирования через прокси (команды set_logger / set_format).
     OperationResult set_logger(const std::string& type, const std::string& file_path = "");
     OperationResult set_format(const std::string& type);
+
+    // ---- Снимок и сохранение/загрузка (лаб. 5) ----
+    // ShopFacade выполняет роль ShopSystem (Originator) из задания.
+    ShopMemento createMemento();
+    void restore(const ShopMemento& memento);
+    OperationResult save_shop(const std::string& filename);
+    OperationResult load_shop(const std::string& filename);
+
+    // Акции/скидки (используются сценарием сохранения).
+    OperationResult activate_discount(const std::string& type, int value);
+    std::string discounts_description() const;
+    std::string settings_description() const;
 
     // Паттерн "Команда": выполнить и положить в историю
     OperationResult execute_command(std::unique_ptr<Command> command);

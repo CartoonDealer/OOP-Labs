@@ -18,7 +18,7 @@ std::string normalize_type(const std::string& type) {
     return normalized;
 }
 
-} // namespace
+} 
 
 bool is_supported_formatter(const std::string& type) {
     const std::string normalized = normalize_type(type);
@@ -33,4 +33,4 @@ std::unique_ptr<ILogFormatter> create_formatter(const std::string& type) {
     throw std::invalid_argument("Неизвестный формат логирования '" + type + "' (доступны: text, json, csv)");
 }
 
-} // namespace logging
+} 

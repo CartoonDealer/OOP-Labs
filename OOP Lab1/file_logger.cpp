@@ -12,7 +12,6 @@ FileLogger::FileLogger(const std::string& path, std::unique_ptr<ILogFormatter> f
         throw std::invalid_argument("FileLogger: не указано имя файла журнала");
     }
 
-    // Режим app: не затираем предыдущие записи, создаём файл при необходимости.
     file_.open(path_, std::ios::out | std::ios::app);
     if (!file_.is_open()) {
         throw std::runtime_error("FileLogger: не удалось открыть файл журнала '" + path_ + "'");
@@ -31,7 +30,6 @@ void FileLogger::close() {
 }
 
 void FileLogger::report_io_error(const std::string& path, const std::string& details) {
-    // Логгер не должен бросать исключения из бизнес-кода: сообщаем в stderr.
     std::cerr << "[FileLogger] Ошибка работы с файлом '" << path << "': " << details << "\n";
 }
 
@@ -64,4 +62,4 @@ void FileLogger::write(const std::string& formatted_line) {
     }
 }
 
-} // namespace logging
+} 

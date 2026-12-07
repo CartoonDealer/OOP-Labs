@@ -69,3 +69,35 @@ OperationResult DeliveryService::release_delivery(DeliveryType type) {
     ++(*slots);
     return OperationResult::success("Место доставки '" + delivery_type_to_string(type) + "' освобождено");
 }
+
+DeliveryStateData DeliveryService::snapshot_state() const {
+    DeliveryStateData state;
+    state.couriersFree = couriers_;
+    state.pickupFree = pickup_points_;
+    state.postFree = post_offices_;
+    state.couriersCapacity = couriers_capacity_;
+    state.pickupCapacity = pickup_points_capacity_;
+    state.postCapacity = post_offices_capacity_;
+    return state;
+}
+
+bool DeliveryService::validate_state(const DeliveryStateData& state) const {
+    if (state.couriersCapacity != couriers_capacity_ ||
+        state.pickupCapacity != pickup_points_capacity_ ||
+        state.postCapacity != post_offices_capacity_) {
+        return false;
+    }
+    if (state.couriersFree < 0 || state.couriersFree > couriers_capacity_) return false;
+    if (state.pickupFree < 0 || state.pickupFree > pickup_points_capacity_) return false;
+    if (state.postFree < 0 || state.postFree > post_offices_capacity_) return false;
+    return true;
+}
+
+void DeliveryService::restore_state(const DeliveryStateData& state) {
+    if (!validate_state(state)) {
+        throw std::invalid_argument("Снимок: некорректное состояние службы доставки");
+    }
+    couriers_ = state.couriersFree;
+    pickup_points_ = state.pickupFree;
+    post_offices_ = state.postFree;
+}

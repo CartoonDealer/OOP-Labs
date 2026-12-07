@@ -6,7 +6,6 @@
 
 namespace logging {
 
-// Пишет строки в стандартный вывод (или в переданный поток - удобно для тестов).
 class ConsoleLogger : public ILogger {
 private:
     std::unique_ptr<ILogFormatter> formatter_;
@@ -21,4 +20,4 @@ public:
     void write(const std::string& formatted_line) override;
 };
 
-} // namespace logging
+}

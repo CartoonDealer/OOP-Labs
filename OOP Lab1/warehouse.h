@@ -56,6 +56,17 @@ public:
     WarehouseIterator begin() { return WarehouseIterator(cells.begin()); }
     WarehouseIterator end() { return WarehouseIterator(cells.end()); }
 
+    // ---- Восстановление состояния из снимка (лаб. 5) ----
+    // Очищает склад и задаёт метаданные; используется при загрузке.
+    void reset_state(const std::string& new_address, int new_total_cells, int next_item_number);
+    int get_next_stock_item_number() const;
+    void set_next_stock_item_number(int number);
+
+    // Размещают позицию без проверки срока годности: снимок должен
+    // восстанавливаться ровно в том виде, в котором был сохранён.
+    void restore_stock_item(const std::shared_ptr<Product>& product, int quantity, int item_number);
+    void restore_order_item(const std::shared_ptr<OrderItem>& item);
+
     // Единое строковое представление склада для журнала:
     // склад "Главный склад" [3/100 ячеек]
     friend std::ostream& operator<<(std::ostream& os, const Warehouse& warehouse);

@@ -18,4 +18,4 @@ bool NullLogger::is_enabled() const {
     return false;
 }
 
-} // namespace logging
+}

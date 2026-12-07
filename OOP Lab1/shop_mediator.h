@@ -84,4 +84,11 @@ public:
 
     // Просмотр заказов тоже идёт через посредника, чтобы фасад не знал про OrderManager
     OperationResult list_orders() const;
+
+    // ---- Доступ к подсистемам и снимку (лаб. 5) ----
+    OrderManager& get_order_manager();
+    PaymentSystem& get_payment_system();
+    DeliveryService& get_delivery_service();
+    std::shared_ptr<Order> find_order(int number) const;
+    void reset_catalog(std::set<int> product_ids);
 };

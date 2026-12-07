@@ -4,8 +4,6 @@
 
 namespace logging {
 
-// «Нулевой» логгер: ничего не делает. Нужен для отключения логирования
-// без изменения клиентского кода (прокси продолжает работать).
 class NullLogger : public ILogger {
 public:
     NullLogger() = default;
@@ -16,4 +14,4 @@ public:
     bool is_enabled() const override;
 };
 
-} // namespace logging
+} 

@@ -5,13 +5,6 @@
 
 namespace logging {
 
-// Паттерн «Прокси»: тот же интерфейс ILogger, что и у настоящих логгеров,
-// но вызовы делегируются текущему логгеру (console/file/null).
-// Позволяет заменять логгер и формат в рантайме без изменения клиентского кода.
-//
-// Форматирование выполняет именно прокси (formatter_ -> format()), а готовую
-// строку получает текущий логгер через ILogger::write(). Так формат применяется
-// ровно один раз и сохраняется при смене логгера.
 class LoggingProxy : public ILogger {
 private:
     std::unique_ptr<ILogger> current_logger_;
@@ -27,7 +20,6 @@ public:
     void write(const std::string& formatted_line) override;
     bool is_enabled() const override;
 
-    // Смена получателя и формата в рантайме.
     void setLogger(std::unique_ptr<ILogger> logger);
     void setLoggerFromString(const std::string& type, const std::string& file_path = "");
     void setFormatterFromString(const std::string& type);
@@ -38,4 +30,4 @@ public:
     const std::string& getFormatterType() const;
 };
 
-} // namespace logging
+} 

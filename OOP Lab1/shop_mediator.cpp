@@ -352,3 +352,26 @@ OperationResult ShopMediator::can_remove_product(int product_id) const {
 OperationResult ShopMediator::list_orders() const {
     return OperationResult::success(order_manager_.get_orders_report());
 }
+
+OrderManager& ShopMediator::get_order_manager() {
+    return order_manager_;
+}
+
+PaymentSystem& ShopMediator::get_payment_system() {
+    return payment_system_;
+}
+
+DeliveryService& ShopMediator::get_delivery_service() {
+    return delivery_service_;
+}
+
+std::shared_ptr<Order> ShopMediator::find_order(int number) const {
+    return order_manager_.find_order(number);
+}
+
+void ShopMediator::reset_catalog(std::set<int> product_ids) {
+    known_products_ = std::move(product_ids);
+    products_added_ = 0;
+    products_changed_ = 0;
+    products_removed_ = 0;
+}

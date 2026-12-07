@@ -2,7 +2,9 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 #include "customer.h"
+#include "shop_memento.h"
 #include "types.h"
 
 // Платёжная система. Деньги лежат в кошельках Customer из лаб. 1; PaymentSystem ведёт счета клиентов
@@ -24,4 +26,12 @@ public:
     OperationResult process_payment(const std::shared_ptr<Customer>& customer, double amount);
     OperationResult refund(const std::shared_ptr<Customer>& customer, double amount);
     double check_balance(const std::shared_ptr<Customer>& customer) const;
+
+    // ---- Снимок/восстановление (лаб. 5) ----
+    std::vector<CustomerData> snapshot_customers() const;
+    int get_next_customer_number() const;
+    void replace_accounts(std::map<std::string, std::shared_ptr<Customer>> accounts,
+        int next_customer_number);
+    void set_default_region(const std::string& region);
+    std::string get_default_region() const;
 };

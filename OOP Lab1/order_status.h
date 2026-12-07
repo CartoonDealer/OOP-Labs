@@ -64,3 +64,22 @@ inline std::string payment_status_code(PaymentStatus status) {
     default: return "UNKNOWN";
     }
 }
+
+inline bool order_status_from_code(const std::string& code, OrderStatus& out) {
+    if (code == "PENDING") { out = OrderStatus::PENDING; return true; }
+    if (code == "SHIPPED") { out = OrderStatus::SHIPPED; return true; }
+    if (code == "AT_PICKUP_POINT") { out = OrderStatus::AT_PICKUP_POINT; return true; }
+    if (code == "AT_POST_OFFICE") { out = OrderStatus::AT_POST_OFFICE; return true; }
+    if (code == "DELIVERED") { out = OrderStatus::DELIVERED; return true; }
+    if (code == "ISSUED") { out = OrderStatus::ISSUED; return true; }
+    if (code == "RETURNING") { out = OrderStatus::RETURNING; return true; }
+    if (code == "CANCELLED") { out = OrderStatus::CANCELLED; return true; }
+    return false;
+}
+
+inline bool payment_status_from_code(const std::string& code, PaymentStatus& out) {
+    if (code == "UNPAID") { out = PaymentStatus::UNPAID; return true; }
+    if (code == "PAID") { out = PaymentStatus::PAID; return true; }
+    if (code == "REFUNDED") { out = PaymentStatus::REFUNDED; return true; }
+    return false;
+}
