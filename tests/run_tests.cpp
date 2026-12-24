@@ -688,6 +688,13 @@ static void test_lab6_state_pattern() {
         order->get_payment_status() == PaymentStatus::REFUNDED,
         "лаб.6: состояние Cancelled и возврат оплаты");
     check(warehouse_manager.get_stock_quantity(1) == 3, "лаб.6: отмена вернула товар на склад");
+    check(!facade.process_input("cancel order 1").is_success(),
+        "лаб.6: повторная отмена уже отменённого заказа отклоняется");
+    check(warehouse_manager.get_stock_quantity(1) == 3,
+        "лаб.6: повторная отмена не возвращает резерв дважды");
+    check(!order->handleAction("cancel").is_success() &&
+        order->get_state_name() == "Cancelled",
+        "лаб.6: Cancelled — терминальное состояние State-машины");
 
     facade.process_input("create order \"Пётр\" 1 pickup");
     auto second = order_manager.find_order(2);
@@ -703,6 +710,8 @@ static void test_lab6_state_pattern() {
         warehouse_manager.get_stock_quantity(1) == 2,
         "лаб.6: Packed восстанавливается из Memento с резервом");
     check(facade.process_input("ship order 2").is_success(), "лаб.6: второй заказ отправлен");
+    check(!facade.process_input("cancel order 2").is_success(),
+        "лаб.6: после Shipped отмена запрещена");
     check(facade.process_input("deliver order 2").is_success(), "лаб.6: Shipped -> Delivered");
     check(second->get_state_name() == "Delivered", "лаб.6: состояние Delivered");
     check(!facade.process_input("cancel order 2").is_success(), "лаб.6: доставленный заказ нельзя отменить");
@@ -721,13 +730,17 @@ static void test_lab6_singleton_and_b2c() {
         "лаб.6: Singleton запрещает копирование и перемещение");
     check(system.initialize(), "лаб.6: B2C инициализируется");
     auto memento = system.createMemento();
-    check(memento.productsData.size() >= 10, "лаб.6: B2C создаёт 10+ товаров");
+    check(memento.productsData.size() == 12, "лаб.6: B2C создаёт 12 товаров");
     bool smallLots = true;
     for (const auto& stock : memento.warehouseStock) {
         if (stock.quantity < 1 || stock.quantity > 3) smallLots = false;
     }
     check(smallLots, "лаб.6: B2C использует малые партии 1-3 шт.");
     check(system.getBudget() == 100000.0, "лаб.6: B2C устанавливает ограниченный бюджет");
+    check(system.getRules().getOrderQuantity() == 1 &&
+        system.getRules().getPreferredDeliveryType() == DeliveryType::PICKUP &&
+        system.getRules().getMaxOrdersPerTurn() == 3,
+        "лаб.6: B2C-геттеры режима различают поведение");
 
     system.run();
     check(system.isVictory() && !system.isDefeat(), "лаб.6: B2C победа по 20 заказам");
@@ -763,14 +776,18 @@ static void test_lab6_b2b_and_two_operators() {
     auto& b2b = ShopSystem<B2BRules, 1>::getInstance(B2BRules());
     check(b2b.initialize(), "лаб.6: B2B инициализируется");
     auto memento = b2b.createMemento();
-    check(memento.productsData.size() >= 3 && memento.productsData.size() <= 5,
-        "лаб.6: B2B создаёт 3-5 товаров");
+    check(memento.productsData.size() == 4, "лаб.6: B2B создаёт 4 товара");
     bool bulkLots = true;
     for (const auto& stock : memento.warehouseStock) {
         if (stock.quantity < 10) bulkLots = false;
     }
     check(bulkLots, "лаб.6: B2B использует крупные партии от 10 шт.");
     check(b2b.getBudget() == 1000000.0, "лаб.6: B2B устанавливает высокий бюджет");
+    check(b2b.getRules().getOrderQuantity() == 10 &&
+        b2b.getRules().getPreferredDeliveryType() == DeliveryType::POST &&
+        b2b.getRules().getMaxOrdersPerTurn() == 2 &&
+        b2b.getRules().getMaxTurns() == 40,
+        "лаб.6: B2B-геттеры режима различают поведение");
 
     check(b2b.getFacade().change_price(1, 12345).is_success(), "лаб.6: изменение цены в B2B");
     b2b.restore(memento);

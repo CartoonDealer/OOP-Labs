@@ -102,6 +102,9 @@ OperationResult DeliveredState::handleAction(Order&, const std::string& action) 
 }
 
 void CancelledState::enter(Order& order) {
+    // Финансовый и складской возврат выполняет ShopMediator::cancel_order()
+    // ровно один раз до/вместе с этим переходом. Состояние терминально:
+    // повторный cancel сюда не попадёт и не вернёт резерв второй раз.
     if (order.get_payment_status() == PaymentStatus::PAID) {
         order.set_payment_status(PaymentStatus::REFUNDED);
     }

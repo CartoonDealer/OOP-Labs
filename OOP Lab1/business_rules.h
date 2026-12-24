@@ -5,8 +5,11 @@
 class IShopSimulation;
 
 // Бизнес-правила режима магазина (лаб. 6).
-// Методы принимают интерфейс IShopSimulation, который реализует
-// шаблонный ShopSystem<Rules, OperatorsCount>.
+// Связь: BusinessRules ---> IShopSimulation <--- ShopSystem<Rules, OperatorsCount>.
+// Шаблонный ShopSystem реализует IShopSimulation, поэтому правила не зависят от
+// конкретных параметров шаблона; в формулировке задания под ShopSystem&
+// понимается этот базовый интерфейс. Это позволяет одним правилам работать
+// и с ShopSystem<B2CRules, 1>, и с ShopSystem<B2CRules, 2>.
 class BusinessRules {
 public:
     virtual ~BusinessRules() = default;

@@ -22,6 +22,9 @@ B2BRules::B2BRules(double maxBudget, int maxTurns)
 }
 
 void B2BRules::setup(IShopSimulation& system) {
+    // Бюджет и параметры хода берутся из полей/геттеров правил.
+    // Массив ниже — данные стартовой конфигурации B2B: 4 товара,
+    // крупные складские партии 50/40/30/20 (>=10), оптовые цены.
     system.setBudget(getStartingBudget());
     const ProductSpec products[] = {
         { "Other", "Оптовая коробка A", 12000, 50 },

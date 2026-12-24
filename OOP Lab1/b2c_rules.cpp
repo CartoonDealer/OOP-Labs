@@ -22,6 +22,8 @@ B2CRules::B2CRules(double maxBudget, int maxTurns)
 }
 
 void B2CRules::setup(IShopSimulation& system) {
+    // Бюджет берётся из геттера правил; массив — стартовая конфигурация B2C:
+    // 12 товаров, малые партии 1-3 шт.
     system.setBudget(getStartingBudget());
     const ProductSpec products[] = {
         { "Smartphone", "Смартфон Aurora", 15000, 3 },

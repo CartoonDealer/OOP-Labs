@@ -280,6 +280,9 @@ OperationResult ShopMediator::cancel_order(int order_number) {
         return OperationResult::failure(OperationStatus::FAILED_BLOCKED,
             "Нельзя отменить заказ " + order->get_id() + " в статусе " + status_to_string(order->get_status()));
     }
+    // Единственное место выполнения побочных эффектов отмены: возврат оплаты,
+    // возврат товара и освобождение доставки. Сюда нельзя попасть повторно:
+    // OrderManager и терминальное состояние Cancelled отклоняют повторную отмену.
 
     // Предусловия компенсирующих действий проверяем ДО отмены: каждый товар должен быть на складе, чтобы вернуть остаток
     std::vector<std::pair<int, int>> to_restock;
