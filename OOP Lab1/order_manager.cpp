@@ -159,7 +159,7 @@ void OrderManager::sync_inventory(const std::shared_ptr<Order>& order) {
 
     std::shared_ptr<Warehouse> target_wh = nullptr;
 
-    if (status == OrderStatus::PENDING && !main_warehouses.empty()) {
+    if ((status == OrderStatus::PENDING || status == OrderStatus::PACKED) && !main_warehouses.empty()) {
         target_wh = main_warehouses[0];
     }
     else if (status == OrderStatus::AT_PICKUP_POINT && !pvz_warehouses.empty()) {
@@ -180,7 +180,7 @@ void OrderManager::sync_inventory(const std::shared_ptr<Order>& order) {
         }
     }
 
-    if (status != OrderStatus::PENDING) {
+    if (status != OrderStatus::PENDING && status != OrderStatus::PACKED) {
         for (auto& wh : main_warehouses) wh->remove_order_items(order_id);
     }
     if (status != OrderStatus::AT_PICKUP_POINT) {
@@ -268,8 +268,28 @@ OperationResult OrderManager::confirm_payment(int number) {
             "Оплатить можно только неоплаченный заказ в сборке (сейчас: " + status_to_string(order->get_status()) +
             ", " + payment_status_to_string(order->get_payment_status()) + ")");
     }
-    order->set_payment_status(PaymentStatus::PAID);
+    OperationResult result = order->handleAction("pay");
+    if (!result.is_success()) return result;
     return OperationResult::success("Заказ " + order->get_id() + " оплачен", number);
+}
+
+OperationResult OrderManager::pack_order(int number) {
+    auto order = find_order(number);
+    if (!order) return OperationResult::failure(OperationStatus::FAILED_NOT_FOUND, "Заказ " + std::to_string(number) + " не найден");
+    if (order->get_payment_status() != PaymentStatus::PAID ||
+        (order->get_status() != OrderStatus::PENDING && order->get_status() != OrderStatus::PACKED)) {
+        return OperationResult::failure(OperationStatus::FAILED_INVALID_STATE,
+            "Упаковать можно только оплаченный заказ в сборке (сейчас: " +
+            status_to_string(order->get_status()) + ", " +
+            payment_status_to_string(order->get_payment_status()) + ")");
+    }
+    if (order->get_status() == OrderStatus::PACKED) {
+        return OperationResult::failure(OperationStatus::FAILED_INVALID_STATE,
+            "Заказ " + order->get_id() + " уже упакован");
+    }
+    OperationResult result = order->handleAction("pack");
+    if (!result.is_success()) return result;
+    return OperationResult::success("Заказ " + order->get_id() + " упакован", number);
 }
 
 OperationResult OrderManager::ship_order(int number) {
@@ -278,25 +298,44 @@ OperationResult OrderManager::ship_order(int number) {
     if (order->get_payment_status() != PaymentStatus::PAID) {
         return OperationResult::failure(OperationStatus::FAILED_INVALID_STATE, "Заказ " + order->get_id() + " не оплачен, отправка невозможна");
     }
-    if (order->get_status() != OrderStatus::PENDING) {
-        return OperationResult::failure(OperationStatus::FAILED_INVALID_STATE,
-            "Отправить можно только заказ в сборке (сейчас: " + status_to_string(order->get_status()) + ")");
+
+    // Старый сценарий "оплатил -> ship" сохранён: перед отправкой заказ
+    // автоматически проходит промежуточное состояние Packed.
+    if (order->get_status() == OrderStatus::PENDING) {
+        OperationResult packed = order->handleAction("pack");
+        if (!packed.is_success()) return packed;
     }
-    order->set_status(OrderStatus::SHIPPED);
+    if (order->get_status() != OrderStatus::PACKED) {
+        return OperationResult::failure(OperationStatus::FAILED_INVALID_STATE,
+            "Отправить можно только упакованный заказ (сейчас: " + status_to_string(order->get_status()) + ")");
+    }
+    OperationResult result = order->handleAction("ship");
+    if (!result.is_success()) return result;
     return OperationResult::success("Заказ " + order->get_id() + " отправлен", number);
+}
+
+OperationResult OrderManager::deliver_order(int number) {
+    auto order = find_order(number);
+    if (!order) return OperationResult::failure(OperationStatus::FAILED_NOT_FOUND, "Заказ " + std::to_string(number) + " не найден");
+    if (order->get_status() != OrderStatus::SHIPPED) {
+        return OperationResult::failure(OperationStatus::FAILED_INVALID_STATE,
+            "Подтвердить получение можно только для отправленного заказа (сейчас: " +
+            status_to_string(order->get_status()) + ")");
+    }
+    OperationResult result = order->handleAction("deliver");
+    if (!result.is_success()) return result;
+    return OperationResult::success("Заказ " + order->get_id() + " доставлен", number);
 }
 
 OperationResult OrderManager::cancel_order(int number) {
     auto order = find_order(number);
     if (!order) return OperationResult::failure(OperationStatus::FAILED_NOT_FOUND, "Заказ " + std::to_string(number) + " не найден");
-    if (order->get_status() != OrderStatus::PENDING) {
+    if (order->get_status() != OrderStatus::PENDING && order->get_status() != OrderStatus::PACKED) {
         return OperationResult::failure(OperationStatus::FAILED_BLOCKED,
             "Нельзя отменить заказ " + order->get_id() + " в статусе " + status_to_string(order->get_status()));
     }
-    if (order->get_payment_status() == PaymentStatus::PAID) {
-        order->set_payment_status(PaymentStatus::REFUNDED);
-    }
-    order->set_status(OrderStatus::CANCELLED);
+    OperationResult result = order->handleAction("cancel");
+    if (!result.is_success()) return result;
     return OperationResult::success("Заказ " + order->get_id() + " отменён", number);
 }
 
@@ -322,7 +361,7 @@ OperationResult OrderManager::rollback_order(const std::string& order_id) {
 
 bool OrderManager::has_active_order_with_product(const std::string& product_id) const {
     for (const auto& order : orders) {
-        if (order->get_status() != OrderStatus::PENDING) continue; // после отправки товар со склада уже ушёл
+        if (order->get_status() != OrderStatus::PENDING && order->get_status() != OrderStatus::PACKED) continue;
         for (const auto& item : order->get_items()) {
             if (item->get_product()->get_id() == product_id) return true;
         }
@@ -333,7 +372,9 @@ bool OrderManager::has_active_order_with_product(const std::string& product_id) 
 int OrderManager::get_reserved_units_count() const {
     int total = 0;
     for (const auto& order : orders) {
-        if (order->get_status() == OrderStatus::PENDING) total += order->get_total_quantity();
+        if (order->get_status() == OrderStatus::PENDING || order->get_status() == OrderStatus::PACKED) {
+            total += order->get_total_quantity();
+        }
     }
     return total;
 }

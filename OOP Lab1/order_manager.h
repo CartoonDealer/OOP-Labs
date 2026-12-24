@@ -61,9 +61,11 @@ public:
     // ---- Жизненный цикл заказа для лаб. 3 (номер заказа = число после "ORD-") ----
     // Менеджер только следит за допустимыми переходами статусов. Деньги, остатки и доставка - дело посредника.
     std::shared_ptr<Order> find_order(int number) const;
-    OperationResult confirm_payment(int number);   // PENDING + UNPAID -> PENDING + PAID
-    OperationResult ship_order(int number);        // PENDING + PAID   -> SHIPPED
-    OperationResult cancel_order(int number);      // PENDING (+PAID -> REFUNDED) -> CANCELLED
+    OperationResult confirm_payment(int number);   // Created -> Paid
+    OperationResult pack_order(int number);        // Paid -> Packed
+    OperationResult ship_order(int number);        // Packed (или legacy PENDING+PAID) -> Shipped
+    OperationResult deliver_order(int number);     // Shipped -> Delivered
+    OperationResult cancel_order(int number);      // Created/Paid/Packed -> Cancelled
     OperationResult rollback_order(const std::string& order_id); // откат только что созданного заказа (компенсация)
 
     bool has_active_order_with_product(const std::string& product_id) const; // товар зарезервирован заказом в сборке

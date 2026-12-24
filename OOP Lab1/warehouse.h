@@ -41,7 +41,7 @@ public:
 
     std::shared_ptr<OrderItem> find_stock_item(int product_id);
     std::shared_ptr<Product> find_by_id(int product_id);
-    std::vector<std::shared_ptr<OrderItem>> get_stock_items();
+    std::vector<std::shared_ptr<OrderItem>> get_stock_items() const;
 
     OperationResult add_product(const std::shared_ptr<Product>& product);
     OperationResult remove_product(int product_id);

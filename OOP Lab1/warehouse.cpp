@@ -109,9 +109,9 @@ bool Warehouse::transfer_item(Warehouse& target_wh, std::shared_ptr<OrderItem> i
 // Товарный уровень (лаб. 3)
 // ==========================================================
 
-std::vector<std::shared_ptr<OrderItem>> Warehouse::get_stock_items() {
+std::vector<std::shared_ptr<OrderItem>> Warehouse::get_stock_items() const {
     std::vector<std::shared_ptr<OrderItem>> result;
-    for (auto& pair : cells) {
+    for (const auto& pair : cells) {
         for (auto it = pair.second->begin(); it != pair.second->end(); ++it) {
             auto item = *it;
             if (item->get_order_id().empty() && item->get_seller_id() == get_shop_seller_id()) {

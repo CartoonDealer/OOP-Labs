@@ -7,9 +7,12 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include "compensation_log.h"
 #include "console_logger.h"
 #include "csv_formatter.h"
+#include "b2b_rules.h"
+#include "b2c_rules.h"
 #include "file_logger.h"
 #include "file_validator.h"
 #include "food_product.h"
@@ -26,6 +29,8 @@
 #include "shop_mediator.h"
 #include "shop_serializer.h"
 #include "shop_settings.h"
+#include "shop_system.h"
+#include "simulation_controller.h"
 #include "text_formatter.h"
 #include "tokenizer.h"
 #include "warehouse.h"
@@ -663,6 +668,174 @@ static void test_lab5_settings_and_discounts() {
         "лаб.5: скидки восстановлены");
 }
 
+static void test_lab6_state_pattern() {
+    SimulationController::getInstance().clear();
+    SETUP_SHOP
+    facade.process_input("add product Smartphone \"Phone\" 100 3");
+    facade.process_input("create order \"Иван\" 1 pickup");
+    auto order = order_manager.find_order(1);
+    check(order && order->get_state_name() == "Created", "лаб.6: начальное состояние Created");
+    check(!facade.process_input("pack order 1").is_success(), "лаб.6: из Created нельзя упаковать");
+
+    check(facade.process_input("confirm payment 1").is_success(), "лаб.6: Created -> Paid");
+    check(order->get_state_name() == "Paid", "лаб.6: состояние Paid");
+    check(facade.process_input("pack order 1").is_success(), "лаб.6: Paid -> Packed");
+    check(order->get_state_name() == "Packed", "лаб.6: состояние Packed");
+    check(warehouse_manager.get_stock_quantity(1) == 2, "лаб.6: упаковка не меняет резерв");
+
+    check(facade.process_input("cancel order 1").is_success(), "лаб.6: отмена из Packed");
+    check(order->get_state_name() == "Cancelled" &&
+        order->get_payment_status() == PaymentStatus::REFUNDED,
+        "лаб.6: состояние Cancelled и возврат оплаты");
+    check(warehouse_manager.get_stock_quantity(1) == 3, "лаб.6: отмена вернула товар на склад");
+
+    facade.process_input("create order \"Пётр\" 1 pickup");
+    auto second = order_manager.find_order(2);
+    check(second && second->get_state_name() == "Created", "лаб.6: второй заказ в Created");
+    check(facade.process_input("confirm payment 2").is_success(), "лаб.6: второй заказ оплачен");
+    check(facade.process_input("pack order 2").is_success(), "лаб.6: второй заказ упакован");
+    ShopMemento packedMemento = facade.createMemento();
+    check(!packedMemento.ordersData.empty() && packedMemento.ordersData[1].status == "PACKED",
+        "лаб.6: состояние Packed сохраняется в Memento");
+    facade.restore(packedMemento);
+    second = order_manager.find_order(2);
+    check(second && second->get_state_name() == "Packed" &&
+        warehouse_manager.get_stock_quantity(1) == 2,
+        "лаб.6: Packed восстанавливается из Memento с резервом");
+    check(facade.process_input("ship order 2").is_success(), "лаб.6: второй заказ отправлен");
+    check(facade.process_input("deliver order 2").is_success(), "лаб.6: Shipped -> Delivered");
+    check(second->get_state_name() == "Delivered", "лаб.6: состояние Delivered");
+    check(!facade.process_input("cancel order 2").is_success(), "лаб.6: доставленный заказ нельзя отменить");
+    check(!facade.process_input("deliver order 2").is_success(), "лаб.6: Delivered — терминальное состояние");
+}
+
+static void test_lab6_singleton_and_b2c() {
+    SimulationController::getInstance().clear();
+    ShopSystem<B2CRules, 1>::resetInstance();
+    auto& system = ShopSystem<B2CRules, 1>::getInstance(B2CRules());
+    auto& again = ShopSystem<B2CRules, 1>::getInstance(B2CRules());
+    check(&system == &again, "лаб.6: getInstance возвращает тот же Singleton");
+    check(!std::is_copy_constructible<ShopSystem<B2CRules, 1>>::value &&
+        !std::is_copy_assignable<ShopSystem<B2CRules, 1>>::value &&
+        !std::is_move_constructible<ShopSystem<B2CRules, 1>>::value,
+        "лаб.6: Singleton запрещает копирование и перемещение");
+    check(system.initialize(), "лаб.6: B2C инициализируется");
+    auto memento = system.createMemento();
+    check(memento.productsData.size() >= 10, "лаб.6: B2C создаёт 10+ товаров");
+    bool smallLots = true;
+    for (const auto& stock : memento.warehouseStock) {
+        if (stock.quantity < 1 || stock.quantity > 3) smallLots = false;
+    }
+    check(smallLots, "лаб.6: B2C использует малые партии 1-3 шт.");
+    check(system.getBudget() == 100000.0, "лаб.6: B2C устанавливает ограниченный бюджет");
+
+    system.run();
+    check(system.isVictory() && !system.isDefeat(), "лаб.6: B2C победа по 20 заказам");
+    check(system.getCompletedOrders() >= 20, "лаб.6: B2C обработал 20 заказов");
+    check(system.getScore(0) >= 20.0, "лаб.6: B2C начислены очки оператору");
+    check(!system.isActive(), "лаб.6: сессия завершена");
+
+    const std::string simulation_log = read_all_bytes("simulation.log");
+    check(simulation_log.find("[ORDER]") != std::string::npos &&
+        simulation_log.find("PACKED") != std::string::npos,
+        "лаб.6: переходы состояний записаны в лог");
+
+    bool thrown = false;
+    try {
+        (void)ShopSystem<B2CRules, 1>::getInstance(B2CRules(5000.0, 80));
+    }
+    catch (const std::exception&) {
+        thrown = true;
+    }
+    check(thrown, "лаб.6: другая конфигурация требует явного resetInstance");
+
+    ShopSystem<B2CRules, 1>::resetInstance();
+    auto& lowBudget = ShopSystem<B2CRules, 1>::getInstance(B2CRules(0.0, 80));
+    check(lowBudget.initialize() && lowBudget.isDefeat(), "лаб.6: B2C поражение при нулевом бюджете");
+    lowBudget.run();
+    check(lowBudget.isDefeat() && !lowBudget.isVictory(), "лаб.6: условие поражения срабатывает");
+    ShopSystem<B2CRules, 1>::resetInstance();
+}
+
+static void test_lab6_b2b_and_two_operators() {
+    SimulationController::getInstance().clear();
+    ShopSystem<B2BRules, 1>::resetInstance();
+    auto& b2b = ShopSystem<B2BRules, 1>::getInstance(B2BRules());
+    check(b2b.initialize(), "лаб.6: B2B инициализируется");
+    auto memento = b2b.createMemento();
+    check(memento.productsData.size() >= 3 && memento.productsData.size() <= 5,
+        "лаб.6: B2B создаёт 3-5 товаров");
+    bool bulkLots = true;
+    for (const auto& stock : memento.warehouseStock) {
+        if (stock.quantity < 10) bulkLots = false;
+    }
+    check(bulkLots, "лаб.6: B2B использует крупные партии от 10 шт.");
+    check(b2b.getBudget() == 1000000.0, "лаб.6: B2B устанавливает высокий бюджет");
+
+    check(b2b.getFacade().change_price(1, 12345).is_success(), "лаб.6: изменение цены в B2B");
+    b2b.restore(memento);
+    check(b2b.getFacade().get_product_snapshot(1) != nullptr &&
+        b2b.getFacade().get_product_snapshot(1)->get_price().get_value() == 12000,
+        "лаб.6: ShopSystem интегрирован с Memento/restore");
+
+    b2b.run();
+    check(b2b.isVictory() && b2b.getTurnover() >= 500000.0,
+        "лаб.6: B2B победа по обороту 500 000 руб.");
+    check(b2b.getCompletedOrders() > 0, "лаб.6: B2B обработал заказы");
+    ShopSystem<B2BRules, 1>::resetInstance();
+
+    ShopSystem<B2CRules, 2>::resetInstance();
+    auto& two = ShopSystem<B2CRules, 2>::getInstance(B2CRules());
+    check(two.getOperatorCount() == 2, "лаб.6: поддержка двух операторов");
+    check(two.initialize(), "лаб.6: B2C/2 инициализируется");
+    check(two.getCurrentOperator() == 0, "лаб.6: первый ход у оператора 1");
+    check(two.nextTurn() && two.getCurrentOperator() == 1 && two.getTurn() == 2,
+        "лаб.6: nextTurn передаёт ход оператору 2");
+    two.endSimulation();
+    ShopSystem<B2CRules, 2>::resetInstance();
+
+    auto& run = ShopSystem<B2CRules, 2>::getInstance(B2CRules());
+    run.run();
+    check(run.isVictory(), "лаб.6: B2C/2 завершает симуляцию победой");
+    const auto scores = run.getScores();
+    check(scores.size() == 2 && scores[0] > 0.0 && scores[1] > 0.0,
+        "лаб.6: у операторов раздельный учёт очков");
+    check(scores[0] + scores[1] >= 20.0, "лаб.6: суммарно учтены все доставленные заказы");
+    check(run.getWinningOperator() == 1 || run.getWinningOperator() == 2,
+        "лаб.6: определён лидер по очкам");
+    ShopSystem<B2CRules, 2>::resetInstance();
+}
+
+static void test_lab6_commands_and_routing() {
+    SimulationController::getInstance().clear();
+    SETUP_SHOP
+    OperationResult start = facade.process_input("start_simulation B2C 1");
+    check(start.is_success(), "лаб.6: команда start_simulation");
+    check(SimulationController::getInstance().getCurrent() != nullptr,
+        "лаб.6: текущая сессия симуляции установлена");
+
+    check(facade.process_input("create order \"Оператор 1\" 1:1 pickup").is_success(),
+        "лаб.6: команда оператора маршрутизируется в симуляцию");
+    check(facade.process_input("confirm payment 1").is_success(), "лаб.6: оплата в симуляции");
+    check(facade.process_input("pack order 1").is_success(), "лаб.6: упаковка в симуляции");
+    check(facade.process_input("ship order 1").is_success(), "лаб.6: отправка в симуляции");
+    check(facade.process_input("deliver order 1").is_success(), "лаб.6: доставка в симуляции");
+
+    IShopSimulation* current = SimulationController::getInstance().getCurrent();
+    check(current != nullptr && current->getFacade().find_order(1) != nullptr &&
+        current->getFacade().find_order(1)->get_state_name() == "Delivered",
+        "лаб.6: команды оператора изменили состояние заказа в сессии");
+    check(current != nullptr && current->getScore(0) == 1.0,
+        "лаб.6: доставка начислила очко оператору");
+
+    check(facade.process_input("next_turn").is_success(), "лаб.6: команда next_turn");
+    check(facade.process_input("end_simulation").is_success(), "лаб.6: команда end_simulation");
+    check(SimulationController::getInstance().getCurrent() == nullptr,
+        "лаб.6: после end_simulation сессия сброшена");
+    SimulationController::getInstance().clear();
+    ShopSystem<B2CRules, 1>::resetInstance();
+}
+
 int main() {
     test_tokenizer();
     test_chain();
@@ -686,6 +859,10 @@ int main() {
     test_lab5_empty_shop_roundtrip();
     test_lab5_corrupt_and_atomic_restore();
     test_lab5_settings_and_discounts();
+    test_lab6_state_pattern();
+    test_lab6_singleton_and_b2c();
+    test_lab6_b2b_and_two_operators();
+    test_lab6_commands_and_routing();
     std::cout << "\nПройдено: " << passed << ", провалено: " << failed << "\n";
     return failed == 0 ? 0 : 1;
 }

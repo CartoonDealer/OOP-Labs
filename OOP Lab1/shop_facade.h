@@ -34,6 +34,7 @@ private:
     CommandHistory history_;
     std::vector<std::unique_ptr<Handler>> handlers_;
     Handler* first_handler_;
+    bool simulationFacade_;
 
     void build_chain();
 
@@ -41,7 +42,8 @@ public:
     // logger - прокси-логгер из лаб. 4. Второй и последующие вызовы без него
     // сохраняют старое поведение: журнал отключён (NullLogger).
     ShopFacade(WarehouseManager& warehouse_manager, ShopMediator& mediator,
-        std::shared_ptr<logging::LoggingProxy> logger = nullptr);
+        std::shared_ptr<logging::LoggingProxy> logger = nullptr,
+        bool simulationFacade = false);
     ~ShopFacade() override;
 
     // Цепочка обработчиков хранит ссылки на *this, поэтому копирование
@@ -90,7 +92,18 @@ public:
     OperationResult create_order(const std::string& customer, const std::vector<OrderItemRequest>& items, DeliveryType delivery_type);
     OperationResult cancel_order(int order_id);
     OperationResult confirm_payment(int order_id);
+    OperationResult pack_order(int order_id);
     OperationResult ship_order(int order_id);
+    OperationResult deliver_order(int order_id);
     OperationResult list_orders();
     OperationResult get_statistics();
+
+    // Данные для симуляции (лаб. 6).
+    std::shared_ptr<Order> find_order(int order_id) const;
+    int get_completed_orders_count() const;
+    int get_total_orders_count() const;
+    double get_turnover() const;
+    bool has_available_stock() const;
+    std::vector<int> get_available_product_ids() const;
+    int get_stock_quantity(int product_id) const;
 };

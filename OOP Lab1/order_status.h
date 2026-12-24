@@ -2,7 +2,8 @@
 #include <string>
 
 enum class OrderStatus {
-    PENDING,        // Ожидает сборки
+    PENDING,        // Ожидает сборки (Created/Paid)
+    PACKED,         // Упакован (лаб. 6)
     SHIPPED,        // В пути
     AT_PICKUP_POINT,// Ожидает в ПВЗ
     AT_POST_OFFICE, // Ожидает на почте
@@ -21,6 +22,7 @@ enum class PaymentStatus {
 inline std::string status_to_string(OrderStatus status) {
     switch (status) {
     case OrderStatus::PENDING: return "PENDING (Сборка)";
+    case OrderStatus::PACKED: return "PACKED (Упакован)";
     case OrderStatus::SHIPPED: return "SHIPPED (В пути)";
     case OrderStatus::AT_PICKUP_POINT: return "AT_PICKUP_POINT (В ПВЗ)";
     case OrderStatus::AT_POST_OFFICE: return "AT_POST_OFFICE (На почте)";
@@ -45,6 +47,7 @@ inline std::string payment_status_to_string(PaymentStatus status) {
 inline std::string order_status_code(OrderStatus status) {
     switch (status) {
     case OrderStatus::PENDING: return "PENDING";
+    case OrderStatus::PACKED: return "PACKED";
     case OrderStatus::SHIPPED: return "SHIPPED";
     case OrderStatus::AT_PICKUP_POINT: return "AT_PICKUP_POINT";
     case OrderStatus::AT_POST_OFFICE: return "AT_POST_OFFICE";
@@ -67,6 +70,7 @@ inline std::string payment_status_code(PaymentStatus status) {
 
 inline bool order_status_from_code(const std::string& code, OrderStatus& out) {
     if (code == "PENDING") { out = OrderStatus::PENDING; return true; }
+    if (code == "PACKED") { out = OrderStatus::PACKED; return true; }
     if (code == "SHIPPED") { out = OrderStatus::SHIPPED; return true; }
     if (code == "AT_PICKUP_POINT") { out = OrderStatus::AT_PICKUP_POINT; return true; }
     if (code == "AT_POST_OFFICE") { out = OrderStatus::AT_POST_OFFICE; return true; }

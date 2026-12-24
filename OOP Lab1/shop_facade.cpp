@@ -10,6 +10,7 @@
 #include "product_io.h"
 #include "shop_loader.h"
 #include "shop_saver.h"
+#include "simulation_controller.h"
 #include "tokenizer.h"
 #include "help_handler.h"
 #include "add_product_handler.h"
@@ -21,11 +22,16 @@
 #include "create_order_handler.h"
 #include "cancel_order_handler.h"
 #include "confirm_payment_handler.h"
+#include "pack_order_handler.h"
 #include "ship_order_handler.h"
+#include "deliver_order_handler.h"
 #include "set_logger_handler.h"
 #include "set_format_handler.h"
 #include "save_shop_handler.h"
 #include "load_shop_handler.h"
+#include "start_simulation_handler.h"
+#include "next_turn_handler.h"
+#include "end_simulation_handler.h"
 #include "show_statistics_handler.h"
 #include "show_products_handler.h"
 #include "show_orders_handler.h"
@@ -56,10 +62,11 @@ std::pair<std::string, std::string> split_customer_name(const std::string& full_
 } // namespace
 
 ShopFacade::ShopFacade(WarehouseManager& warehouse_manager, ShopMediator& mediator,
-    std::shared_ptr<logging::LoggingProxy> logger)
+    std::shared_ptr<logging::LoggingProxy> logger, bool simulationFacade)
     : warehouse_manager_(warehouse_manager), mediator_(mediator),
     logger_(logger ? std::static_pointer_cast<logging::ILogger>(logger) : std::make_shared<logging::NullLogger>()),
-    log_proxy_(std::move(logger)), error_handler_(logger_), first_handler_(nullptr) {
+    log_proxy_(std::move(logger)), error_handler_(logger_), first_handler_(nullptr),
+    simulationFacade_(simulationFacade) {
     build_chain();
 }
 
@@ -75,7 +82,9 @@ void ShopFacade::build_chain() {
     handlers_.push_back(std::make_unique<CreateOrderHandler>(*this));
     handlers_.push_back(std::make_unique<CancelOrderHandler>(*this));
     handlers_.push_back(std::make_unique<ConfirmPaymentHandler>(*this));
+    handlers_.push_back(std::make_unique<PackOrderHandler>(*this));
     handlers_.push_back(std::make_unique<ShipOrderHandler>(*this));
+    handlers_.push_back(std::make_unique<DeliverOrderHandler>(*this));
     handlers_.push_back(std::make_unique<ShowStatisticsHandler>(*this));
     handlers_.push_back(std::make_unique<ShowProductsHandler>(*this));
     handlers_.push_back(std::make_unique<ShowOrdersHandler>(*this));
@@ -85,6 +94,9 @@ void ShopFacade::build_chain() {
     handlers_.push_back(std::make_unique<SaveShopHandler>(*this));
     handlers_.push_back(std::make_unique<LoadShopHandler>(*this));
     handlers_.push_back(std::make_unique<ActivateDiscountHandler>(*this));
+    handlers_.push_back(std::make_unique<StartSimulationHandler>(*this));
+    handlers_.push_back(std::make_unique<NextTurnHandler>(*this));
+    handlers_.push_back(std::make_unique<EndSimulationHandler>(*this));
 
     for (size_t i = 0; i + 1 < handlers_.size(); ++i) {
         handlers_[i]->set_next(handlers_[i + 1].get());
@@ -93,6 +105,21 @@ void ShopFacade::build_chain() {
 }
 
 OperationResult ShopFacade::process_input(const std::string& input) {
+    // Пока идёт симуляция, команды оператора из интерактивного фасада
+    // маршрутизируются в текущую сессию ShopSystem::processAction().
+    if (!simulationFacade_) {
+        auto routed = Tokenizer::tokenize(input);
+        if (routed.has_value() && !routed->empty()) {
+            const std::string& first = routed->front();
+            const bool control = first == "start_simulation" || first == "next_turn" ||
+                first == "end_simulation";
+            if (!control) {
+                IShopSimulation* simulation = SimulationController::getInstance().getCurrent();
+                if (simulation) return simulation->processAction(input);
+            }
+        }
+    }
+
     // Категория USER: логируем само действие пользователя до его выполнения,
     // чтобы в журнал попали и команды управления логированием.
     if (!input.empty()) {
@@ -246,7 +273,9 @@ OperationResult ShopFacade::create_order(const std::string& customer, const std:
 
 OperationResult ShopFacade::cancel_order(int order_id) { return mediator_.cancel_order(order_id); }
 OperationResult ShopFacade::confirm_payment(int order_id) { return mediator_.confirm_payment(order_id); }
+OperationResult ShopFacade::pack_order(int order_id) { return mediator_.pack_order(order_id); }
 OperationResult ShopFacade::ship_order(int order_id) { return mediator_.ship_order(order_id); }
+OperationResult ShopFacade::deliver_order(int order_id) { return mediator_.deliver_order(order_id); }
 OperationResult ShopFacade::list_orders() { return mediator_.list_orders(); }
 
 OperationResult ShopFacade::get_statistics() {
@@ -263,6 +292,50 @@ std::string ShopFacade::discounts_description() const {
 
 std::string ShopFacade::settings_description() const {
     return settings_.describe();
+}
+
+std::shared_ptr<Order> ShopFacade::find_order(int order_id) const {
+    return mediator_.find_order(order_id);
+}
+
+int ShopFacade::get_completed_orders_count() const {
+    return mediator_.get_order_manager().get_completed_orders_count();
+}
+
+int ShopFacade::get_total_orders_count() const {
+    return static_cast<int>(mediator_.get_order_manager().get_orders().size());
+}
+
+double ShopFacade::get_turnover() const {
+    return mediator_.get_order_manager().get_turnover();
+}
+
+bool ShopFacade::has_available_stock() const {
+    for (const auto& warehouse : warehouse_manager_.get_warehouses()) {
+        for (const auto& item : warehouse->get_stock_items()) {
+            if (item->get_quantity() > 0) return true;
+        }
+    }
+    return false;
+}
+
+std::vector<int> ShopFacade::get_available_product_ids() const {
+    std::set<int> ids;
+    for (const auto& warehouse : warehouse_manager_.get_warehouses()) {
+        for (const auto& item : warehouse->get_stock_items()) {
+            if (item->get_quantity() <= 0) continue;
+            try {
+                ids.insert(std::stoi(item->get_product()->get_id()));
+            }
+            catch (const std::exception&) {
+            }
+        }
+    }
+    return std::vector<int>(ids.begin(), ids.end());
+}
+
+int ShopFacade::get_stock_quantity(int product_id) const {
+    return warehouse_manager_.get_stock_quantity(product_id);
 }
 
 ShopMemento ShopFacade::createMemento() {
@@ -462,6 +535,7 @@ void ShopFacade::restore(const ShopMemento& memento) {
 
         order->set_status(status);
         order->set_payment_status(payment_status);
+        order->synchronize_state();
         order->set_delivery(DeliveryService::make_strategy(delivery_type));
         order->set_free_delivery(data.freeDelivery);
         order->set_discount_amount(data.discountAmount);
@@ -475,9 +549,9 @@ void ShopFacade::restore(const ShopMemento& memento) {
         new_orders.push_back(order);
     }
 
-    // Активные заказы в сборке физически лежат в ячейках главного склада.
+    // Активные заказы в сборке/упаковке физически лежат в ячейках главного склада.
     for (const auto& order : new_orders) {
-        if (order->get_status() != OrderStatus::PENDING) continue;
+        if (order->get_status() != OrderStatus::PENDING && order->get_status() != OrderStatus::PACKED) continue;
         for (const auto& item : order->get_items()) {
             new_warehouses.front()->restore_order_item(item);
         }

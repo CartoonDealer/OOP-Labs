@@ -1,4 +1,5 @@
 #include "order.h"
+#include "order_states.h"
 #include <ctime>
 #include <iomanip>
 #include <iostream>
@@ -24,8 +25,82 @@ std::string current_timestamp() {
 Order::Order(const std::string& id, std::shared_ptr<Customer> customer)
     : id(id), customer(customer), status(OrderStatus::PENDING),
     payment_status(PaymentStatus::UNPAID), is_free_delivery(false), is_notifying(false),
-    discount_amount(0.0), created_at(current_timestamp()), pending_cashback(0) {
+    discount_amount(0.0), created_at(current_timestamp()), pending_cashback(0),
+    state_(std::make_unique<CreatedState>()), in_state_action_(false) {
+    state_->bind(this);
+    state_->enter(*this);
 } 
+
+void Order::setState(std::unique_ptr<OrderState> new_state) {
+    if (!new_state) return;
+    if (in_state_action_) {
+        pending_state_ = std::move(new_state);
+        return;
+    }
+    if (state_) state_->exit(*this);
+    state_ = std::move(new_state);
+    state_->bind(this);
+    state_->enter(*this);
+}
+
+OperationResult Order::handleAction(const std::string& action) {
+    synchronize_state();
+    if (!state_) {
+        return OperationResult::failure(OperationStatus::FAILED_INVALID_STATE,
+            "У заказа не задано состояние");
+    }
+
+    in_state_action_ = true;
+    OperationResult result = state_->handleAction(*this, action);
+    in_state_action_ = false;
+
+    if (result.is_success() && pending_state_) {
+        std::unique_ptr<OrderState> next = std::move(pending_state_);
+        if (state_) state_->exit(*this);
+        state_ = std::move(next);
+        state_->bind(this);
+        state_->enter(*this);
+    }
+    else if (!result.is_success()) {
+        pending_state_.reset();
+    }
+    return result;
+}
+
+std::string Order::get_state_name() const {
+    return state_ ? state_->getName() : "None";
+}
+
+void Order::synchronize_state() {
+    std::unique_ptr<OrderState> desired;
+    switch (status) {
+    case OrderStatus::CANCELLED:
+        desired = std::make_unique<CancelledState>();
+        break;
+    case OrderStatus::PACKED:
+        desired = std::make_unique<PackedState>();
+        break;
+    case OrderStatus::SHIPPED:
+    case OrderStatus::AT_PICKUP_POINT:
+    case OrderStatus::AT_POST_OFFICE:
+    case OrderStatus::RETURNING:
+        desired = std::make_unique<ShippedState>();
+        break;
+    case OrderStatus::DELIVERED:
+    case OrderStatus::ISSUED:
+        desired = std::make_unique<DeliveredState>();
+        break;
+    case OrderStatus::PENDING:
+        desired = (payment_status == PaymentStatus::PAID)
+            ? std::unique_ptr<OrderState>(std::make_unique<PaidState>())
+            : std::unique_ptr<OrderState>(std::make_unique<CreatedState>());
+        break;
+    }
+    if (!desired) return;
+    if (state_ && state_->getName() == desired->getName()) return;
+    state_ = std::move(desired);
+    state_->bind(this);
+}
 
 std::string Order::get_id() const { return id; }
 std::shared_ptr<Customer> Order::get_customer() const { return customer; }

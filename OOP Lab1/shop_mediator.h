@@ -70,7 +70,9 @@ public:
     OperationResult create_order(const std::string& customer_name,
         const std::vector<OrderItemRequest>& requests, DeliveryType delivery_type);
     OperationResult confirm_payment(int order_number);
+    OperationResult pack_order(int order_number);
     OperationResult ship_order(int order_number);
+    OperationResult deliver_order(int order_number);
     OperationResult cancel_order(int order_number);
     OperationResult get_statistics();
 
@@ -87,6 +89,7 @@ public:
 
     // ---- Доступ к подсистемам и снимку (лаб. 5) ----
     OrderManager& get_order_manager();
+    const OrderManager& get_order_manager() const;
     PaymentSystem& get_payment_system();
     DeliveryService& get_delivery_service();
     std::shared_ptr<Order> find_order(int number) const;

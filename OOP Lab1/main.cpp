@@ -10,6 +10,7 @@
 #include "payment_system.h"
 #include "save_load_demo.h"
 #include "scenario_runner.h"
+#include "simulation_demo.h"
 #include "shop_facade.h"
 #include "shop_mediator.h"
 #include "text_formatter.h"
@@ -41,7 +42,8 @@ static void run_demo(InputProcessor& processor, const std::string& line) {
     else if (arg == "5") runner.run_scenario_5();
     else if (arg == "logging") LoggingDemo::run();
     else if (arg == "save" || arg == "storage") SaveLoadDemo::run();
-    else std::cout << "Формат: demo, demo <1-5>, demo logging или demo save\n";
+    else if (arg == "simulation" || arg == "lab6") SimulationDemo::run();
+    else std::cout << "Формат: demo, demo <1-5>, demo logging, demo save или demo simulation\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -59,6 +61,10 @@ int main(int argc, char* argv[]) {
     }
     if (argc > 1 && std::string(argv[1]) == "--save-demo") {
         SaveLoadDemo::run();
+        return 0;
+    }
+    if (argc > 1 && std::string(argv[1]) == "--simulation-demo") {
+        SimulationDemo::run();
         return 0;
     }
 
@@ -89,6 +95,7 @@ int main(int argc, char* argv[]) {
         ScenarioRunner(facade).run_all();
         LoggingDemo::run();
         SaveLoadDemo::run();
+        SimulationDemo::run();
         return 0;
     }
 

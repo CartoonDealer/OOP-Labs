@@ -234,6 +234,11 @@ OperationResult ShopMediator::confirm_payment(int order_number) {
 // =============================================================
 // Отправка
 // =============================================================
+OperationResult ShopMediator::pack_order(int order_number) {
+    OperationResult packed = call("упаковка заказа", [&]() { return order_manager_.pack_order(order_number); });
+    return packed;
+}
+
 OperationResult ShopMediator::ship_order(int order_number) {
     auto order = order_manager_.find_order(order_number);
     if (!order) return not_found_order(order_number);
@@ -254,12 +259,24 @@ OperationResult ShopMediator::ship_order(int order_number) {
 }
 
 // =============================================================
+// Подтверждение получения (доставлен)
+// =============================================================
+OperationResult ShopMediator::deliver_order(int order_number) {
+    auto order = order_manager_.find_order(order_number);
+    if (!order) return not_found_order(order_number);
+    OperationResult delivered = call("подтверждение получения", [&]() {
+        return order_manager_.deliver_order(order_number);
+    });
+    return delivered;
+}
+
+// =============================================================
 // Отмена
 // =============================================================
 OperationResult ShopMediator::cancel_order(int order_number) {
     auto order = order_manager_.find_order(order_number);
     if (!order) return not_found_order(order_number);
-    if (order->get_status() != OrderStatus::PENDING) {
+    if (order->get_status() != OrderStatus::PENDING && order->get_status() != OrderStatus::PACKED) {
         return OperationResult::failure(OperationStatus::FAILED_BLOCKED,
             "Нельзя отменить заказ " + order->get_id() + " в статусе " + status_to_string(order->get_status()));
     }
@@ -354,6 +371,10 @@ OperationResult ShopMediator::list_orders() const {
 }
 
 OrderManager& ShopMediator::get_order_manager() {
+    return order_manager_;
+}
+
+const OrderManager& ShopMediator::get_order_manager() const {
     return order_manager_;
 }
 

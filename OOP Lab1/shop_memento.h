@@ -3,12 +3,6 @@
 #include <string>
 #include <vector>
 
-// ============================================================
-// DTO для снимка состояния магазина (лабораторная №5).
-// Структуры намеренно не зависят от классов предметной области:
-// сначала строится независимый снимок, проверяется и только потом
-// заменяет рабочую модель.
-// ============================================================
 
 struct ProductData {
     std::string id;
@@ -18,14 +12,14 @@ struct ProductData {
     double weight = 0.0;
     std::string manufacturer;
     std::string baseCharacteristics;
-    std::string kind = "Standard"; // Standard | Food | Chemical
-    std::string productionDate;    // YYYY-MM-DD для Food/Chemical
+    std::string kind = "Standard"; 
+    std::string productionDate;    
     int shelfLifeDays = 0;
     bool isToxic = false;
 };
 
 struct WarehouseData {
-    int id = 0; // 1..N, как warehouse_id в командах
+    int id = 0; 
     std::string address;
     int totalCells = 0;
     int nextStockItemNumber = 1;
@@ -47,9 +41,9 @@ struct OrderData {
     std::string id;
     std::string customer;
     std::vector<OrderItemData> items;
-    std::string status;        // PENDING, SHIPPED, ...
-    std::string paymentStatus; // UNPAID, PAID, REFUNDED
-    std::string deliveryType;  // courier, pickup, post
+    std::string status;       
+    std::string paymentStatus; 
+    std::string deliveryType;  
     std::string createdAt;
     std::vector<std::string> appliedDiscounts;
     double discountAmount = 0.0;
@@ -58,7 +52,7 @@ struct OrderData {
 };
 
 struct DiscountData {
-    std::string type; // percent | cashback | free_delivery
+    std::string type; 
     int percent = 0;
     int cashbackRate = 0;
     bool isActive = true;
@@ -90,8 +84,7 @@ struct DeliveryStateData {
     int postCapacity = 10;
 };
 
-// Полный снимок. version/checksum относятся к формату файла,
-// остальные поля - к состоянию магазина.
+
 struct ShopMemento {
     std::string savedAt;
     std::vector<ProductData> productsData;
@@ -103,7 +96,6 @@ struct ShopMemento {
     std::vector<CustomerData> customersData;
     DeliveryStateData deliveryState;
 
-    // Служебные счётчики, чтобы после загрузки не переиспользовать ID.
     int nextProductId = 1;
     int nextOrderId = 1;
     int nextCustomerNumber = 1;
